@@ -139,6 +139,53 @@ export const t = {
     whatsapp: 'ابعثلنا على واتساب',
   },
 
+  // Restyled client pages (home + tracking), text from Figma (docs/design.md).
+  client: {
+    hero: 'شنوة نجيبولك اليوم؟',
+    search: 'لوّج على حانوت ولا منتوج',
+    follow: 'تبّعها',
+    ramadanTitle: 'قضية رمضان',
+    ramadanText: 'الخضرة والقضية الكل، نشريوها ونوصّلوها',
+    categoriesTitle: 'شنوة نوع الحانوت؟',
+    categories: { greengrocer: 'خضّار', grocer: 'عطّار', bakery: 'مخبزة', butcher: 'جزّار' },
+    shopsTitle: 'حوانت قريبة ليك',
+    nav: { home: 'الرئيسية', orders: 'كومونداتي', account: 'حسابي' },
+    orderTitle: 'كوموند',
+    back: 'رجوع',
+    steps: {
+      pending: 'تبعثت الكوموند',
+      accepted: 'الليفرور قبلها',
+      preparing: 'قاعدة تتحضّر',
+      ready: 'حاضرة',
+      on_the_way: 'الليفرور خرج',
+      delivered: 'وصلتك',
+    },
+    // Status card: title + subtitle per status. {shop} = shop name.
+    headline: {
+      pending: 'كوموندتك وصلتنا',
+      accepted: 'الليفرور قبل كوموندتك',
+      preparing: 'كوموندتك قاعدة تتحضّر',
+      ready: 'كوموندتك حاضرة',
+      on_the_way: 'الليفرور في الطريق ليك',
+      delivered: 'وصلتك الكوموند',
+    },
+    subline: {
+      pending: 'نستنّاو ليفرور يقبلها.',
+      accepted: 'ماشي يجيب قضيتك من {shop}.',
+      preparing: 'الليفرور في {shop}، يستنّى في قضيتك.',
+      ready: 'الليفرور باش يهزّها ويجيك.',
+      on_the_way: 'حضّر الفلوس، الخلاص كاش.',
+      delivered: 'بالشفاء والهناء!',
+    },
+    market: 'السوق',
+    yourDriver: 'الليفرور متاعك',
+    onMotorbike: 'على موتور',
+    callHim: 'كلّمو',
+    summary: 'قضيتك',
+    cash: 'تخلّص كاش كي توصلك.',
+    cancel: 'بطّل الكوموند',
+  },
+
   ramadan: {
     title: 'قضية رمضان 🌙',
     intro: 'اختار الخضرة والعولة والكمية، اكتب ملاحظة إذا تحب، واختار وقت التوصيل. الليفرور يشري ويبعثلك السوم الحقيقي قبل.',

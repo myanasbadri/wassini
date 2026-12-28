@@ -1,6 +1,6 @@
 # Wassini (وصّيني)
 
-Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DEPLOY.md`.
+Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DEPLOY.md`. Client design (Figma tokens, home + tracking layout, status → step mapping): `docs/design.md` — reuse it instead of calling Figma.
 
 ## Commands (run from repo root)
 - `npm install` — install both workspaces
@@ -36,5 +36,6 @@ Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DE
 - Never log tokens, phones, addresses. One error handler, no stack traces in production.
 - Never commit secrets; keep `.env.example` files up to date.
 - UI: Tunisian Arabic, RTL, mobile first, big touch targets. Tailwind custom classes are `@utility` in `index.css`.
+- Home and tracking pages use `components/client/ClientShell.jsx` and the Figma CSS variables (`--brand`, `--space-16`, `type-title`…) in px, because `html` is 18px for staff screens. Use logical CSS (`ms-`, `start-`), JSX in reading order, no `row-reverse`.
 - In tests sign a JWT directly; never add a login bypass. Google verification is injected via `createApp(config, { verifyGoogleCredential })`.
 - No features beyond PROMPT.md.

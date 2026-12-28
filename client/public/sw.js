@@ -1,5 +1,5 @@
 // Service worker: offline app shell + Web Push. API calls are never cached.
-const CACHE = 'wassini-v1';
+const CACHE = 'wassini-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -34,7 +34,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets (hashed by Vite): cache first.
+  // Only hashed build files (/assets/) and icons are cache first. Anything else (e.g. Vite dev
+  // modules, whose URLs never change) goes to the network, so code changes are never hidden.
+  if (!url.pathname.startsWith('/assets/') && !url.pathname.startsWith('/icons/')) return;
   event.respondWith(
     caches.match(req).then(
       (hit) =>

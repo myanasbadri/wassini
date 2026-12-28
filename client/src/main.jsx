@@ -5,6 +5,10 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './auth.jsx';
 import { CartProvider } from './cart.jsx';
 import App from './App.jsx';
+import '@fontsource/alexandria/600.css';
+import '@fontsource/alexandria/700.css';
+import '@fontsource/readex-pro/400.css';
+import '@fontsource/readex-pro/500.css';
 import './index.css';
 
 createRoot(document.getElementById('root')).render(

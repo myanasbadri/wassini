@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router';
 import Layout from './components/Layout.jsx';
+import ClientShell from './components/client/ClientShell.jsx';
 import RequireRole from './components/RequireRole.jsx';
 import Home from './pages/Home.jsx';
 import ShopPage from './pages/ShopPage.jsx';
@@ -15,12 +16,14 @@ import { t } from './text.js';
 export default function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<ClientShell />}>
         <Route path="/" element={<Home />} />
+        <Route path="/track/:token" element={<Track />} />
+      </Route>
+      <Route element={<Layout />}>
         <Route path="/shops/:id" element={<ShopPage />} />
         <Route path="/ramadan" element={<Ramadan />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/track/:token" element={<Track />} />
         <Route path="/login" element={<Login />} />
         <Route path="/livreur" element={<RequireRole roles={['livreur']}><Livreur /></RequireRole>} />
         <Route path="/shop" element={<RequireRole roles={['shop']}><ShopDashboard /></RequireRole>} />

@@ -60,3 +60,50 @@ describe('orderWhatsappUrl', () => {
     expect(text).toContain('Rue 5');
   });
 });
+
+import { bikePosition, isActiveOrder, stepIndex, stepState, timeOfStatus } from './orderProgress.js';
+import { categoryOf, filterShops } from './shopCategory.js';
+
+describe('order progress', () => {
+  it('maps every status to a step', () => {
+    expect(stepIndex('pending')).toBe(0);
+    expect(stepIndex('delivered')).toBe(5);
+    expect(stepIndex('cancelled')).toBe(-1);
+  });
+  it('marks done, current and next steps', () => {
+    expect([0, 1, 2, 3].map((i) => stepState(i, 'preparing'))).toEqual(['done', 'done', 'current', 'next']);
+    expect(stepState(5, 'delivered')).toBe('done');
+  });
+  it('moves the motorbike toward the house', () => {
+    const pos = ['pending', 'accepted', 'preparing', 'ready', 'on_the_way', 'delivered'].map(bikePosition);
+    expect(pos).toEqual([...pos].sort((a, b) => a - b));
+    expect(pos.at(-1)).toBe(100);
+    expect(bikePosition('cancelled')).toBeNull();
+  });
+  it('knows active orders and step times', () => {
+    expect(isActiveOrder('on_the_way')).toBe(true);
+    expect(isActiveOrder('delivered')).toBe(false);
+    expect(isActiveOrder('cancelled')).toBe(false);
+    const h = [{ status: 'pending', at: 1 }, { status: 'accepted', at: 2 }];
+    expect(timeOfStatus(h, 'accepted')).toBe(2);
+    expect(timeOfStatus(h, 'ready')).toBeNull();
+  });
+});
+
+describe('shop categories', () => {
+  it('matches free-text categories to tiles', () => {
+    expect(categoryOf('خضرة وغلة')).toBe('greengrocer');
+    expect(categoryOf('épicerie')).toBe('grocer');
+    expect(categoryOf('مخبزة')).toBe('bakery');
+    expect(categoryOf('parapharmacie')).toBeNull();
+  });
+  it('filters by name and tile', () => {
+    const shops = [
+      { name: 'خضار الحومة', category: 'خضرة وغلة' },
+      { name: 'مخبزة النور', category: 'مخبزة' },
+    ];
+    expect(filterShops(shops, { query: 'النور' })).toHaveLength(1);
+    expect(filterShops(shops, { tile: 'greengrocer' })[0].name).toBe('خضار الحومة');
+    expect(filterShops(shops, {})).toHaveLength(2);
+  });
+});

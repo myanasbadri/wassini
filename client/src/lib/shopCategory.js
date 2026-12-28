@@ -1,0 +1,21 @@
+// Free-text shop categories → the 4 Figma category tiles (by keyword).
+export const CATEGORIES = ['greengrocer', 'grocer', 'bakery', 'butcher'];
+
+const KEYWORDS = {
+  greengrocer: ['خضار', 'خضّار', 'خضر', 'غلة', 'غلال', 'légume', 'legume', 'fruit'],
+  grocer: ['عطار', 'عطّار', 'مواد غذائية', 'épicerie', 'epicerie', 'superette', 'grocery'],
+  bakery: ['مخبز', 'خبز', 'مرطّبات', 'مرطبات', 'boulanger', 'pâtisserie', 'patisserie', 'bakery'],
+  butcher: ['جزار', 'جزّار', 'لحم', 'boucher', 'butcher'],
+};
+
+/** The tile a category belongs to, or null. */
+export function categoryOf(category = '') {
+  const c = category.toLowerCase();
+  return CATEGORIES.find((k) => KEYWORDS[k].some((w) => c.includes(w))) ?? null;
+}
+
+/** Shops whose name contains the query, and that match the tile (if any). */
+export function filterShops(shops, { query = '', tile = null } = {}) {
+  const q = query.trim().toLowerCase();
+  return shops.filter((s) => (!q || s.name.toLowerCase().includes(q)) && (!tile || categoryOf(s.category) === tile));
+}

@@ -19,3 +19,38 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 @utility input { @apply min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 text-lg focus:border-brand focus:outline-none; }
 @utility label { @apply mb-1 block font-semibold; }
 @utility badge { @apply inline-block rounded-full px-3 py-0.5 text-sm font-bold; }
+
+/* Client design (Figma, see docs/design.md). Only the home and tracking pages use these. */
+:root {
+  --ground: #f3f6ef;
+  --surface: #ffffff;
+  --brand: #1f4d3a;
+  --accent: #e4f06a;
+  --ink: #17221c;
+  --muted: #55655b;
+  --line: #dce4d8;
+  --tint: #e3eddf;
+  --onbrand: #ffffff;
+  --onbrand-muted: #c5d6cb;
+  --danger: #b3321c;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-header: 28px;
+  --radius-pill: 999px;
+  --font-heading: 'Alexandria', 'Noto Sans Arabic', Tahoma, sans-serif;
+  --font-body: 'Readex Pro', 'Noto Sans Arabic', Tahoma, sans-serif;
+}
+
+@utility type-display { font-family: var(--font-heading); font-size: 28px; line-height: 42px; font-weight: 700; }
+@utility type-title { font-family: var(--font-heading); font-size: 20px; line-height: 32px; font-weight: 600; }
+@utility type-heading { font-family: var(--font-heading); font-size: 16px; line-height: 26px; font-weight: 600; }
+@utility type-body { font-family: var(--font-body); font-size: 15px; line-height: 24px; font-weight: 400; }
+@utility type-label { font-family: var(--font-body); font-size: 14px; line-height: 22px; font-weight: 500; }
+@utility type-caption { font-family: var(--font-body); font-size: 13px; line-height: 20px; font-weight: 400; }
+@utility c-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-16); }
