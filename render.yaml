@@ -1,0 +1,37 @@
+# Render Blueprint: the API (Express + Socket.io) on Render Free.
+# The client is deployed separately on Cloudflare Pages (see DEPLOY.md).
+services:
+  - type: web
+    name: wassini-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Install only the server workspace, without dev dependencies
+    # (mongodb-memory-server is test-only and would download ~600 MB).
+    buildCommand: npm ci --workspace server --omit=dev
+    startCommand: npm run start --workspace server
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

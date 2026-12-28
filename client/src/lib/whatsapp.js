@@ -1,0 +1,23 @@
+import { t } from '../text.js';
+import { formatMillimes, lineTotal } from './money.js';
+import { formatQty } from './format.js';
+
+const waUrl = (number, text) => `https://wa.me/${String(number).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+
+/** Prefilled WhatsApp message containing the whole order (fallback when the API is unreachable). */
+export function orderWhatsappUrl(number, { shopName, lines, customer, deliveryFee }) {
+  const itemsTotal = lines.reduce((s, l) => s + lineTotal(l.price, l.quantity), 0);
+  const text = [
+    t.whatsapp.orderIntro,
+    ...(shopName ? [`${t.whatsapp.shop} ${shopName}`] : []),
+    ...lines.map((l) => `- ${l.name} ${formatQty(l.quantity, l.unit)}`),
+    `${t.whatsapp.total} ${formatMillimes(itemsTotal + (deliveryFee ?? 0))}`,
+    `${t.whatsapp.name} ${customer.name}`,
+    `${t.whatsapp.phone} ${customer.phone}`,
+    `${t.whatsapp.address} ${customer.address}`,
+    ...(customer.note ? [`${t.whatsapp.note} ${customer.note}`] : []),
+  ].join('\n');
+  return waUrl(number, text);
+}
+
+export const trackWhatsappUrl = (number, code) => waUrl(number, `${t.whatsapp.trackIntro} ${code}`);

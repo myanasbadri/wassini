@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest';
+import { formatMillimes } from './money.js';
+import { isFacebookInAppBrowser } from './inAppBrowser.js';
+
+describe('formatMillimes', () => {
+  it('formats millimes as DT with a comma', () => {
+    expect(formatMillimes(12500)).toBe('12,500 DT');
+    expect(formatMillimes(3000)).toBe('3,000 DT');
+    expect(formatMillimes(50)).toBe('0,050 DT');
+    expect(formatMillimes(0)).toBe('0,000 DT');
+  });
+});
+
+describe('isFacebookInAppBrowser', () => {
+  it('detects Facebook and Messenger in-app browsers', () => {
+    expect(isFacebookInAppBrowser('Mozilla/5.0 (iPhone) [FBAN/FBIOS;FBAV/400.0]')).toBe(true);
+    expect(isFacebookInAppBrowser('Mozilla/5.0 (Linux; Android 13) [FB_IAB/MESSENGER;FBAV/400]')).toBe(true);
+    expect(isFacebookInAppBrowser('Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36')).toBe(false);
+  });
+});
+
+import { parseDinars, lineTotal } from './money.js';
+import { formatQty } from './format.js';
+import { orderWhatsappUrl } from './whatsapp.js';
+
+describe('parseDinars', () => {
+  it('parses dinars with comma or dot into integer millimes', () => {
+    expect(parseDinars('12,5')).toBe(12500);
+    expect(parseDinars('3')).toBe(3000);
+    expect(parseDinars('0.250')).toBe(250);
+    expect(parseDinars('1,2345')).toBeNull();
+    expect(parseDinars('abc')).toBeNull();
+    expect(parseDinars('')).toBeNull();
+  });
+  it('rounds line totals like the server', () => {
+    expect(lineTotal(1999, 0.25)).toBe(500);
+  });
+});
+
+describe('formatQty', () => {
+  it('shows grams under 1 kg', () => {
+    expect(formatQty(0.5, 'kg')).toContain('500');
+    expect(formatQty(1.5, 'kg')).toContain('1,5');
+    expect(formatQty(3, 'piece')).toBe('× 3');
+  });
+});
+
+describe('orderWhatsappUrl', () => {
+  it('prefills a message containing the whole order', () => {
+    const url = orderWhatsappUrl('216 22 123 456', {
+      shopName: 'Shop',
+      lines: [{ name: 'Lait', price: 1500, unit: 'piece', quantity: 2 }],
+      customer: { name: 'Salma', phone: '22123456', address: 'Rue 5', note: '' },
+      deliveryFee: 3000,
+    });
+    expect(url.startsWith('https://wa.me/21622123456?text=')).toBe(true);
+    const text = decodeURIComponent(url.split('text=')[1]);
+    expect(text).toContain('Lait');
+    expect(text).toContain('6,000 DT');
+    expect(text).toContain('Rue 5');
+  });
+});

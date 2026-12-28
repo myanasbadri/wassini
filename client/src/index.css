@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Noto Sans Arabic', Tahoma, 'Segoe UI', system-ui, sans-serif;
+  --color-brand: #0f766e;
+  --color-brand-dark: #115e59;
+}
+
+html { font-size: 18px; -webkit-tap-highlight-color: transparent; }
+body { @apply bg-slate-50 text-slate-900 antialiased; }
+
+@utility btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-lg font-bold transition active:scale-[0.98] disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
+@utility btn-big { @apply btn-primary min-h-16 w-full text-xl; }
+@utility btn-outline { @apply btn border-2 border-slate-300 bg-white text-slate-800; }
+@utility btn-danger { @apply btn border-2 border-red-300 bg-white text-red-700; }
+@utility btn-green { @apply btn bg-green-600 text-white; }
+@utility card { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
+@utility input { @apply min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3 text-lg focus:border-brand focus:outline-none; }
+@utility label { @apply mb-1 block font-semibold; }
+@utility badge { @apply inline-block rounded-full px-3 py-0.5 text-sm font-bold; }

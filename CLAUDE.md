@@ -1,0 +1,40 @@
+# Wassini (وصّيني)
+
+Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DEPLOY.md`.
+
+## Commands (run from repo root)
+- `npm install` — install both workspaces
+- `npm run dev` — server (:4000) + client (:5173). Needs `server/.env` and `client/.env` (see `.env.example` files)
+- `npm test` — server tests (Vitest + Supertest + mongodb-memory-server) then client tests
+- `npm run build` — build the client
+- `npm run seed` — fake shops/products + Ramadan catalogue (DELETES all shops/products; local only)
+- `node client/scripts/make-icons.mjs` — regenerate PWA icons
+
+## Structure
+- `server/src/` — Express 5 (ES modules). `index.js` entry (DB, Socket.io, push, late-order timer), `app.js` builds the HTTP app, `config/env.js` validates env (exits if missing)
+  - `lib/transitions.js` — THE order lifecycle (`checkTransition`, `applyTransition`). Every status change goes through it
+  - `lib/orderService.js` — order creation: DB pricing, idempotency, one shop per order
+  - `lib/serialize.js` — what each audience sees (staff, public tracking). No internal IDs/tokens/emails in tracking
+  - `lib/lateOrders.js` — flags orders pending > 5 min every minute (state in DB: `lateAt`)
+  - `events.js` — in-process bus; `realtime.js` (Socket.io rooms) and `lib/push.js` (Web Push) listen
+  - `routes/` — auth, catalog, orders, track, livreur, shop, admin, push
+- `server/test/` — `helpers.js` (`useTestDb`, `createUser` signs a JWT directly, `placeOrder`)
+- `client/src/` — React + Vite + Tailwind v4. `text.js` holds ALL UI text, `lib/` (api, money, socket, push, storage, whatsapp), `cart.jsx`, `auth.jsx`, `pages/`, `components/`
+- `client/public/` — `sw.js` (offline shell + push), manifest, icons, Cloudflare `_redirects`/`_headers`
+
+## Key rules
+- Money = integer millimes (1 DT = 1000). Display with `formatMillimes` → `12,500 DT`.
+- Server computes all prices from the DB; never trust client prices. Copy name/price into orders.
+- Enforce role AND ownership on the server on every route. `req.user` is loaded from the DB per request. Shop queries always filter on `req.user.shopId`.
+- New Google users are `client`; only admins change roles; `ADMIN_EMAILS` become admin at login.
+- Auth: `Authorization: Bearer <jwt>` only, no cookies.
+- All state in MongoDB (Render restarts, no disk). Images are URLs.
+- Validate every input with zod (`.strict()` where extra fields matter).
+- Invalid transitions → 409. Accept is atomic (`status: "pending"`, `livreurId: null` filter).
+- Sockets are only a signal; clients refetch from the API (also on reconnect). Order rooms get no IDs.
+- Ramadan catalogue = the shop with category `ramadan`; Ramadan orders have `shopId: null` and `priceStatus`.
+- Never log tokens, phones, addresses. One error handler, no stack traces in production.
+- Never commit secrets; keep `.env.example` files up to date.
+- UI: Tunisian Arabic, RTL, mobile first, big touch targets. Tailwind custom classes are `@utility` in `index.css`.
+- In tests sign a JWT directly; never add a login bypass. Google verification is injected via `createApp(config, { verifyGoogleCredential })`.
+- No features beyond PROMPT.md.
