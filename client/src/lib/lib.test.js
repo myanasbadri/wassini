@@ -126,3 +126,13 @@ describe('restaurants, GPS links and photos', () => {
     expect(thumbUrl('https://example.com/a.jpg', 64)).toBe('https://example.com/a.jpg');
   });
 });
+
+describe('promoDiscount (same rule as the server)', () => {
+  it('free delivery, fixed amount capped at the total, minimum not reached', async () => {
+    const { promoDiscount } = await import('./promo.js');
+    expect(promoDiscount({ kind: 'free_delivery', minItemsTotal: 0 }, { itemsTotal: 5000, deliveryFee: 3000 })).toBe(3000);
+    expect(promoDiscount({ kind: 'amount', amount: 20000, minItemsTotal: 0 }, { itemsTotal: 5000, deliveryFee: 3000 })).toBe(8000);
+    expect(promoDiscount({ kind: 'amount', amount: 2000, minItemsTotal: 6000 }, { itemsTotal: 5000, deliveryFee: 3000 })).toBe(0);
+    expect(promoDiscount(null, { itemsTotal: 5000, deliveryFee: 3000 })).toBe(0);
+  });
+});

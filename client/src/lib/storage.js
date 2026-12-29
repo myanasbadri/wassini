@@ -18,11 +18,11 @@ const write = (key, value) => {
 
 export const storage = { read, write };
 
-// Recent orders (tracking links) on this device.
+// Recent orders (tracking links) on this device (the history page shows them).
 export const getRecentOrders = () => read('wassini_recent', []);
 export function addRecentOrder(order) {
   const list = getRecentOrders().filter((o) => o.trackingToken !== order.trackingToken);
-  write('wassini_recent', [{ ...order, at: Date.now() }, ...list].slice(0, 5));
+  write('wassini_recent', [{ ...order, at: Date.now() }, ...list].slice(0, 20));
 }
 
 // Last customer details, to prefill checkout.

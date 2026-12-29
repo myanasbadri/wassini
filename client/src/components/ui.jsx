@@ -57,13 +57,14 @@ export function ItemsList({ items }) {
   );
 }
 
-export function Totals({ itemsTotal, deliveryFee, total, estimate }) {
+/** errand: the items line is "what the driver buys", priced later. */
+export function Totals({ itemsTotal, deliveryFee, total, estimate, discount = 0, errand = false }) {
   return (
     <dl className="space-y-1">
       <div className="flex justify-between">
         <dt>
-          {t.cart.products}
-          {estimate && <span className="badge ms-2 bg-amber-100 text-amber-800">{t.cart.estimate}</span>}
+          {errand ? t.cart.errandPrice : t.cart.products}
+          {estimate && <span className="badge ms-2 bg-amber-100 text-amber-800">{errand ? t.cart.errandPriceLater : t.cart.estimate}</span>}
         </dt>
         <dd>
           <Money value={itemsTotal} />
@@ -75,6 +76,14 @@ export function Totals({ itemsTotal, deliveryFee, total, estimate }) {
           <Money value={deliveryFee} />
         </dd>
       </div>
+      {discount > 0 && (
+        <div className="flex justify-between text-green-700">
+          <dt>{t.cart.discount}</dt>
+          <dd>
+            <Money value={-discount} />
+          </dd>
+        </div>
+      )}
       <div className="flex justify-between border-t border-slate-200 pt-2 text-xl font-bold">
         <dt>{t.cart.total}</dt>
         <dd>

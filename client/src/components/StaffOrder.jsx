@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { errorText } from '../lib/errors.js';
 import { formatDateTime, formatTime, mapsUrl, minutesSince, telUrl } from '../lib/format.js';
 import { parseDinars } from '../lib/money.js';
+import { printTicket } from '../lib/print.js';
 import CancelForm from './CancelForm.jsx';
 import { ItemsList, Money, StatusBadge, Totals } from './ui.jsx';
 import { t } from '../text.js';
@@ -36,7 +37,25 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
 
   const next = NEXT[order.status];
   const isRamadan = order.type === 'ramadan';
-  const needsPrice = isRamadan && order.status === 'accepted' && order.priceStatus !== 'approved';
+  const isErrand = order.type === 'errand';
+  const needsPrice = (isRamadan || isErrand) && order.status === 'accepted' && order.priceStatus !== 'approved';
+
+  // Admin: refuse future orders from this number (ordered and never answered).
+  const blockNumber = async () => {
+    const note = window.prompt(t.admin.blockConfirm.replace('{phone}', order.customer.phone) + `
+${t.admin.blockNote}`, '');
+    if (note === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/api/admin/blocked-phones', { method: 'POST', body: { phone: order.customer.phone, note: note.trim().slice(0, 100) } });
+      window.alert(`${t.admin.blockNumber} ✓`);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
   const canNext =
     next &&
     (role === 'admin'
@@ -59,6 +78,8 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
           </span>
           <StatusBadge status={order.status} />
           {isRamadan && <span className="badge bg-amber-100 text-amber-800">{t.livreur.ramadan}</span>}
+          {isErrand && <span className="badge bg-sky-100 text-sky-800">{t.livreur.errand}</span>}
+          {order.promoCode && <span className="badge bg-green-100 text-green-800" dir="ltr">{order.promoCode}</span>}
           {order.isLate && <span className="badge bg-amber-400 text-amber-950">{t.livreur.late}</span>}
         </div>
         <span className="text-sm text-slate-500">
@@ -72,6 +93,7 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
         </p>
       )}
       {order.requestedFor && <p>🕒 {formatDateTime(order.requestedFor)}</p>}
+      {isErrand && order.request && <p className="whitespace-pre-line rounded-xl bg-sky-50 p-3 font-semibold">📦 {order.request}</p>}
 
       <div>
         <p className="font-semibold">👤 {order.customer.name}</p>
@@ -101,14 +123,16 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
 
       <details open={role === 'shop' || order.status === 'pending'}>
         <summary className="cursor-pointer font-semibold">
-          {t.track.items} ({order.items.length}) · <Money value={order.total} />
+          {isErrand ? t.client.summary : `${t.track.items} (${order.items.length})`} · <Money value={order.total} />
         </summary>
         <ItemsList items={order.items} />
         <Totals
           itemsTotal={order.itemsTotal}
           deliveryFee={order.deliveryFee}
+          discount={order.discount}
           total={order.total}
-          estimate={isRamadan && order.priceStatus !== 'approved'}
+          estimate={(isRamadan || isErrand) && order.priceStatus !== 'approved'}
+          errand={isErrand}
         />
       </details>
 
@@ -122,11 +146,11 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
       {needsPrice && role !== 'shop' && (
         <div className="space-y-2 rounded-2xl bg-amber-50 p-3">
           {order.priceStatus === 'awaiting_approval' && <p className="font-semibold">{t.livreur.waitingApproval}</p>}
-          <label className="label">{t.livreur.enterPrice}</label>
+          <label className="label">{isErrand ? t.livreur.errandPrice : t.livreur.enterPrice}</label>
           <div className="flex gap-2">
-            <input className="input" inputMode="decimal" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="25,400" />
+            <input className="input" inputMode="decimal" dir="ltr" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={isErrand ? '0' : '25,400'} />
             <button
-              disabled={busy || parseDinars(price) === null}
+              disabled={busy || parseDinars(price) === null || (!isErrand && parseDinars(price) === 0)}
               onClick={() => call('price', { itemsTotal: parseDinars(price) })}
               className="btn-primary shrink-0"
             >
@@ -141,7 +165,7 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
           <option value="">{t.admin.chooseLivreur}</option>
           {(livreurs ?? []).map((l) => (
             <option key={l.id} value={l.id}>
-              {l.name} {l.phone}
+              {l.isOnline ? '🟢' : '⚫'} {l.name} {l.phone}
             </option>
           ))}
         </select>
@@ -157,6 +181,17 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
         </button>
       )}
       {role === 'shop' && order.status === 'pending' && <p className="text-slate-500">{t.shopDash.waitingDriver}</p>}
+
+      {(role === 'shop' || role === 'admin') && order.items.length > 0 && (
+        <button type="button" onClick={() => printTicket(order)} className="btn-outline w-full">
+          🖨️ {t.shopDash.print}
+        </button>
+      )}
+      {role === 'admin' && order.customer.phone && (
+        <button type="button" disabled={busy} onClick={blockNumber} className="btn-outline w-full text-red-700">
+          ⛔ {t.admin.blockNumber} <span dir="ltr">{order.customer.phone}</span>
+        </button>
+      )}
 
       {error && <p className="font-semibold text-red-700">{errorText(error)}</p>}
       {canCancel && role !== 'livreur' && <CancelForm busy={busy} onCancel={(reason) => call('status', { status: 'cancelled', reason })} />}

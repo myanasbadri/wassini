@@ -9,6 +9,8 @@ import QtyStepper from '../components/QtyStepper.jsx';
 import LocationPicker from '../components/LocationPicker.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { Money, Totals } from '../components/ui.jsx';
+import { promoDiscount } from '../lib/promo.js';
+import { formatMillimes } from '../lib/money.js';
 import { t } from '../text.js';
 
 // Default delivery time for Ramadan: in 2 hours, rounded to the quarter.
@@ -20,7 +22,7 @@ function defaultRequestedFor() {
 }
 
 export default function Cart() {
-  const { cart, itemsTotal, setQuantity, clear, getCheckoutKey } = useCart();
+  const { cart, itemsTotal, isEmpty, setQuantity, setRequest, clear, getCheckoutKey } = useCart();
   const navigate = useNavigate();
   const [settings, setSettings] = useState(getCachedSettings());
   const [customer, setCustomer] = useState(getCustomer);
@@ -31,7 +33,11 @@ export default function Cart() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [offline, setOffline] = useState(false);
+  const [promoInput, setPromoInput] = useState('');
+  const [promo, setPromo] = useState(null);
+  const [promoError, setPromoError] = useState('');
   const isRamadan = cart.type === 'ramadan';
+  const isErrand = cart.type === 'errand';
 
   useEffect(() => {
     api('/api/settings')
@@ -42,7 +48,7 @@ export default function Cart() {
       .catch(() => {});
   }, []);
 
-  if (cart.lines.length === 0) {
+  if (isEmpty) {
     return (
       <div className="card space-y-3 text-center">
         <p className="text-lg">{t.cart.empty}</p>
@@ -54,6 +60,22 @@ export default function Cart() {
   }
 
   const deliveryFee = settings?.deliveryFees?.[cart.type] ?? 0;
+  const discount = promoDiscount(promo, { itemsTotal, deliveryFee });
+  const total = itemsTotal + deliveryFee - discount;
+
+  const applyPromo = async () => {
+    setPromoError('');
+    const code = promoInput.trim().toUpperCase();
+    if (!code) return;
+    try {
+      const phone = customer.phone.trim();
+      const { promo: p } = await api('/api/promos/check', { method: 'POST', body: { code, ...(phone.replace(/\D/g, '').length >= 8 && { phone }) } });
+      setPromo(p);
+    } catch (err) {
+      setPromo(null);
+      setPromoError(errorText(err));
+    }
+  };
   const target = { type: cart.type, shopId: cart.shopId, shopName: cart.shopName };
   const field = (k) => ({ value: customer[k], onChange: (e) => setCustomer((c) => ({ ...c, [k]: e.target.value })) });
 
@@ -65,9 +87,11 @@ export default function Cart() {
     try {
       const body = {
         type: cart.type,
-        ...(isRamadan ? { requestedFor: new Date(requestedFor).toISOString() } : { shopId: cart.shopId }),
-        items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        ...(isRamadan && { requestedFor: new Date(requestedFor).toISOString() }),
+        ...(cart.type === 'shop' && { shopId: cart.shopId }),
+        ...(isErrand ? { request: cart.request } : { items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) }),
         customer: { ...customer, ...(gps && { location: gps }) },
+        ...(promo && { promoCode: promo.code }),
       };
       const { order } = await api('/api/orders', { method: 'POST', body, headers: { 'Idempotency-Key': getCheckoutKey() } });
       saveCustomer(customer);
@@ -85,9 +109,26 @@ export default function Cart() {
   return (
     <form onSubmit={submit} className="space-y-5">
       <h1 className="text-2xl font-bold">
-        {t.cart.title} <span className="text-lg font-normal text-slate-500">· {cart.shopName}</span>
+        {isErrand ? t.cart.errandTitle : t.cart.title}
+        {!isErrand && <span className="text-lg font-normal text-slate-500"> · {cart.shopName}</span>}
       </h1>
 
+      {isErrand ? (
+        <section className="card space-y-3">
+          <label className="label" htmlFor="request">{t.cart.errandLabel}</label>
+          <textarea
+            id="request"
+            className="input min-h-32 py-2"
+            required
+            minLength={5}
+            maxLength={500}
+            placeholder={t.cart.errandHint}
+            value={cart.request}
+            onChange={(e) => setRequest(e.target.value)}
+          />
+          <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{t.cart.errandNote}</p>
+        </section>
+      ) : (
       <ul className="card space-y-3">
         {cart.lines.map((l) => (
           <li key={l.productId} className="flex flex-wrap items-center gap-3">
@@ -100,6 +141,7 @@ export default function Cart() {
           </li>
         ))}
       </ul>
+      )}
 
       <section className="card space-y-3">
         <h2 className="text-lg font-bold">{t.cart.yourInfo}</h2>
@@ -130,8 +172,43 @@ export default function Cart() {
       </section>
 
       <section className="card space-y-3">
-        <Totals itemsTotal={itemsTotal} deliveryFee={deliveryFee} total={itemsTotal + deliveryFee} estimate={isRamadan} />
+        <div className="space-y-2">
+          <label className="label" htmlFor="promo">{t.cart.promo}</label>
+          {promo ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-green-50 p-3 text-green-800">
+              <p className="min-w-48 flex-1 font-semibold" role="status">
+                {t.cart.promoApplied.replace('{code}', promo.code)}
+                {promo.kind === 'free_delivery' && ` · ${t.cart.promoFreeDelivery}`}
+                {discount === 0 && promo.minItemsTotal > 0 && (
+                  <span className="block font-normal">{t.cart.promoMin.replace('{amount}', formatMillimes(promo.minItemsTotal))}</span>
+                )}
+              </p>
+              <button type="button" onClick={() => setPromo(null)} className="btn-outline min-h-11 shrink-0 text-base">
+                {t.cart.promoRemove}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                id="promo"
+                className="input uppercase"
+                dir="ltr"
+                maxLength={20}
+                autoComplete="off"
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyPromo())}
+              />
+              <button type="button" onClick={applyPromo} disabled={!promoInput.trim()} className="btn-outline shrink-0">
+                {t.cart.promoApply}
+              </button>
+            </div>
+          )}
+          {promoError && <p className="font-semibold text-red-700">{promoError}</p>}
+        </div>
+        <Totals itemsTotal={itemsTotal} deliveryFee={deliveryFee} discount={discount} total={total} estimate={isRamadan || isErrand} errand={isErrand} />
         {isRamadan && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{t.cart.estimateNote}</p>}
+        {cart.type === 'shop' && settings?.etaMinutes && <p className="text-slate-600">🛵 {t.cart.eta.replace('{m}', settings.etaMinutes)}</p>}
         <p className="text-slate-600">💵 {t.cart.cash}</p>
       </section>
 
@@ -140,7 +217,14 @@ export default function Cart() {
           <p className="font-semibold">{errorText(error)}</p>
           {offline && settings?.whatsappNumber && (
             <a
-              href={orderWhatsappUrl(settings.whatsappNumber, { shopName: cart.shopName, lines: cart.lines, customer: { ...customer, location: gps }, deliveryFee })}
+              href={orderWhatsappUrl(settings.whatsappNumber, {
+                shopName: cart.shopName,
+                lines: cart.lines,
+                customer: { ...customer, location: gps },
+                deliveryFee: deliveryFee - discount,
+                request: isErrand ? cart.request : '',
+                promoCode: promo?.code,
+              })}
               target="_blank"
               rel="noreferrer"
               className="btn-green mt-3 w-full"
@@ -153,7 +237,7 @@ export default function Cart() {
 
       <div className="sticky bottom-0 bg-slate-50 py-3">
         <button disabled={sending} className="btn-big">
-          {sending ? t.cart.sending : t.cart.confirm} · <Money value={itemsTotal + deliveryFee} />
+          {sending ? t.cart.sending : t.cart.confirm} · <Money value={total} />
         </button>
       </div>
     </form>

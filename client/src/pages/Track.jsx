@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { ChevronRight, Motorbike, Phone } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ChevronRight, Motorbike, Phone, RotateCcw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useLiveRefetch } from '../lib/socket.js';
 import { getCachedSettings, getRecentOrders } from '../lib/storage.js';
@@ -9,6 +9,7 @@ import { formatDateTime, formatQty, telUrl } from '../lib/format.js';
 import StatusTimeline from '../components/StatusTimeline.jsx';
 import RouteLine from '../components/client/RouteLine.jsx';
 import { ErrorBox, Loading, Money } from '../components/ui.jsx';
+import { useCart } from '../cart.jsx';
 import { t } from '../text.js';
 
 const pageCls = 'mx-auto flex max-w-[640px] flex-col gap-(--space-16) px-(--space-20) pb-(--space-24) pt-(--space-8)';
@@ -32,6 +33,9 @@ export default function Track() {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { replaceWith } = useCart();
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +65,27 @@ export default function Track() {
     }
   };
   const cancel = () => window.confirm(t.track.cancelConfirm) && act('cancel', { reason: 'other' });
+
+  // Same products, today's prices; skipped products and a closed shop are explained.
+  const reorder = async () => {
+    setBusy(true);
+    setNotice('');
+    try {
+      const d = await api(`/api/track/${token}/reorder`);
+      if (d.lines.length === 0) {
+        setNotice(t.track.reorderMissing);
+        return;
+      }
+      replaceWith({ type: 'shop', shopId: d.shop.id, shopName: d.shop.name }, d.lines);
+      const notes = [d.missing > 0 && t.track.reorderMissing, !d.shop.isOpen && t.track.reorderClosed].filter(Boolean);
+      if (notes.length) window.alert(notes.join(' '));
+      navigate('/cart');
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (error?.status === 404)
     return (
@@ -96,7 +121,9 @@ export default function Track() {
   }
 
   const isRamadan = order.type === 'ramadan';
-  const shopName = order.shop?.name ?? t.client.market;
+  const isErrand = order.type === 'errand';
+  const pricedLater = isRamadan || isErrand;
+  const shopName = order.shop?.name ?? (isErrand ? t.client.errand : t.client.market);
   const callPhone = order.livreur?.phone || order.servicePhone;
   const cancelled = order.status === 'cancelled';
 
@@ -110,6 +137,7 @@ export default function Track() {
           <section className="flex flex-col gap-(--space-12) rounded-(--radius-card) bg-(--brand) p-(--space-20) text-(--onbrand)" aria-live="polite">
             <h2 className="type-title">{t.client.headline[order.status]}</h2>
             <p className="text-(--onbrand-muted)">{t.client.subline[order.status].replace('{shop}', shopName)}</p>
+            {order.etaMinutes && order.status !== 'delivered' && <p className="type-label text-(--accent)">{t.track.eta.replace('{m}', order.etaMinutes)}</p>}
             <RouteLine status={order.status} tone="brand" />
           </section>
         )}
@@ -123,12 +151,14 @@ export default function Track() {
           </section>
         )}
 
-        {isRamadan && order.priceStatus === 'awaiting_approval' && order.status === 'accepted' && (
+        {pricedLater && order.priceStatus === 'awaiting_approval' && order.status === 'accepted' && (
           <section className="c-card flex flex-col gap-(--space-12) border-2 border-(--brand)">
             <h2 className="type-heading">{t.track.priceTitle}</h2>
-            <p>
-              {t.track.priceText} <Money value={order.estimatedItemsTotal} />
-            </p>
+            {isRamadan && (
+              <p>
+                {t.track.priceText} <Money value={order.estimatedItemsTotal} />
+              </p>
+            )}
             <p className="type-title">
               {t.track.priceReal} <Money value={order.itemsTotal} />
             </p>
@@ -175,6 +205,17 @@ export default function Track() {
             {t.client.summary}
             <span className="type-caption ms-(--space-8) text-(--muted)">· {shopName}</span>
           </h2>
+          {isErrand && (
+            <p className="whitespace-pre-line rounded-(--radius-control) bg-(--ground) p-(--space-12)">
+              {t.track.request} {order.request}
+            </p>
+          )}
+          {isErrand && order.priceStatus !== 'estimated' && (
+            <p className="flex items-center gap-(--space-12)">
+              <span className="flex-1">{t.cart.errandPrice}</span>
+              <Money value={order.itemsTotal} />
+            </p>
+          )}
           <ul className="flex flex-col gap-(--space-8)">
             {order.items.map((i, idx) => (
               <li key={idx} className="flex items-center gap-(--space-12)">
@@ -189,11 +230,17 @@ export default function Track() {
             <span className="flex-1">{t.cart.delivery}</span>
             <Money value={order.deliveryFee} />
           </p>
+          {order.discount > 0 && (
+            <p className="flex items-center gap-(--space-12) text-(--brand)">
+              <span className="flex-1">{t.cart.discount}</span>
+              <Money value={-order.discount} />
+            </p>
+          )}
           <hr className="border-(--line)" />
           <p className="type-heading flex items-center gap-(--space-12)">
             <span className="flex-1">
               {t.cart.total}
-              {isRamadan && order.priceStatus !== 'approved' && (
+              {pricedLater && order.priceStatus !== 'approved' && (
                 <span className="type-caption ms-(--space-8) rounded-(--radius-pill) bg-(--accent) px-(--space-8) py-(--space-4)">{t.cart.estimate}</span>
               )}
             </span>
@@ -206,6 +253,14 @@ export default function Track() {
             </p>
           )}
         </section>
+
+        {order.type === 'shop' && ['delivered', 'cancelled'].includes(order.status) && (
+          <button disabled={busy} onClick={reorder} className={`${ghostBtn} gap-(--space-8) bg-(--brand) text-(--onbrand)`}>
+            <RotateCcw size={20} strokeWidth={1.75} aria-hidden />
+            {t.track.reorder}
+          </button>
+        )}
+        {notice && <p role="status" className="type-caption text-center text-(--muted)">{notice}</p>}
 
         {order.canCancel && !order.isLate && (
           <button disabled={busy} onClick={cancel} className={`${ghostBtn} bg-(--ground) text-(--danger)`}>

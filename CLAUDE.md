@@ -34,6 +34,9 @@ Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DE
 - Invalid transitions → 409. Accept is atomic (`status: "pending"`, `livreurId: null` filter).
 - Sockets are only a signal; clients refetch from the API (also on reconnect). Order rooms get no IDs.
 - Ramadan catalogue = the shop with category `ramadan`; Ramadan orders have `shopId: null` and `priceStatus`.
+- Order types: `shop`, `ramadan`, `errand` (free-text special request). Ramadan and errand are `PRICED_LATER`: the driver enters the price, the client approves before `preparing`.
+- Promo codes (`lib/promo.js`): checked at checkout AND again in `createOrder`; `total = itemsTotal + deliveryFee - discount`. Blocked numbers and the first-order check compare the last 8 digits (`lib/phone.js`).
+- A shop takes orders when `isOpenNow` (`lib/hours.js`): manual switch AND optional opening hours, Tunisian time.
 - Never log tokens, phones, addresses. One error handler, no stack traces in production.
 - Never commit secrets; keep `.env.example` files up to date.
 - UI: Tunisian Arabic, RTL, mobile first, big touch targets. Tailwind custom classes are `@utility` in `index.css`.

@@ -8,6 +8,11 @@ const shopSchema = new mongoose.Schema(
     address: { type: String, trim: true, default: '' },
     isOpen: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    // Optional opening hours, Tunisian time "HH:MM". close < open means it closes after midnight.
+    hours: {
+      type: new mongoose.Schema({ open: { type: String, required: true }, close: { type: String, required: true } }, { _id: false }),
+      default: null,
+    },
   },
   { timestamps: true },
 );

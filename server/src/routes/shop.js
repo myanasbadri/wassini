@@ -4,8 +4,8 @@ import { Order, Product, Shop } from '../models/index.js';
 import { forbidden, notFound } from '../lib/errors.js';
 import { requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { idParams, productSchema } from '../lib/schemas.js';
-import { orderForStaff, publicProduct, publicShop } from '../lib/serialize.js';
+import { hoursSchema, idParams, productSchema } from '../lib/schemas.js';
+import { orderForStaff, ownShop, publicProduct } from '../lib/serialize.js';
 import { startOfTunisDay } from '../lib/time.js';
 import { STAFF_POPULATE } from './orders.js';
 
@@ -20,13 +20,14 @@ export function shopRouter() {
   router.get('/me', async (req, res) => {
     const shop = await Shop.findById(req.user.shopId);
     if (!shop) throw notFound('shop_not_found');
-    res.json({ shop: { ...publicShop(shop), phone: shop.phone } });
+    res.json({ shop: ownShop(shop) });
   });
 
-  router.patch('/me', validate(z.object({ isOpen: z.boolean() }).strict()), async (req, res) => {
-    const shop = await Shop.findByIdAndUpdate(req.user.shopId, { $set: { isOpen: req.body.isOpen } }, { new: true });
+  // The open/closed switch and the opening hours.
+  router.patch('/me', validate(z.object({ isOpen: z.boolean().optional(), hours: hoursSchema.optional() }).strict()), async (req, res) => {
+    const shop = await Shop.findByIdAndUpdate(req.user.shopId, { $set: req.body }, { new: true, runValidators: true });
     if (!shop) throw notFound('shop_not_found');
-    res.json({ shop: { ...publicShop(shop), phone: shop.phone } });
+    res.json({ shop: ownShop(shop) });
   });
 
   // Active orders + today's finished ones.

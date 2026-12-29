@@ -6,6 +6,7 @@ import Home from './pages/Home.jsx';
 import ShopPage from './pages/ShopPage.jsx';
 import Cart from './pages/Cart.jsx';
 import Track from './pages/Track.jsx';
+import Orders from './pages/Orders.jsx';
 import Ramadan from './pages/Ramadan.jsx';
 import Login from './pages/Login.jsx';
 import Livreur from './pages/Livreur.jsx';
@@ -18,6 +19,7 @@ export default function App() {
     <Routes>
       <Route element={<ClientShell />}>
         <Route path="/" element={<Home />} />
+        <Route path="/orders" element={<Orders />} />
         <Route path="/track/:token" element={<Track />} />
       </Route>
       <Route element={<Layout />}>

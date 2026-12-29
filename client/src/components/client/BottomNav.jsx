@@ -4,13 +4,13 @@ import { t } from '../../text.js';
 
 const ITEMS = [
   { to: '/', Icon: House, label: t.client.nav.home },
-  { to: '/#orders', Icon: ReceiptText, label: t.client.nav.orders },
+  { to: '/orders', Icon: ReceiptText, label: t.client.nav.orders },
   { to: '/login', Icon: User, label: t.client.nav.account },
 ];
 
 export default function BottomNav() {
-  const { pathname, hash } = useLocation();
-  const active = (to) => (to === '/#orders' ? pathname === '/' && hash === '#orders' : to === '/' ? pathname === '/' && !hash : pathname === to);
+  const { pathname } = useLocation();
+  const active = (to) => pathname === to;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-(--line) bg-(--surface) pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-[640px] px-(--space-16) py-(--space-12)">

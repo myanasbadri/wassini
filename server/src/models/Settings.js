@@ -8,6 +8,7 @@ const settingsSchema = new mongoose.Schema(
     deliveryFees: {
       shop: millimes({ default: 3000 }),
       ramadan: millimes({ default: 5000 }),
+      errand: millimes({ default: 4000 }),
     },
     servicePhone: { type: String, trim: true, default: '' },
     whatsappNumber: { type: String, trim: true, default: '' },

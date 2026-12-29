@@ -135,6 +135,32 @@ The server must stop at startup with a clear message if a required variable is m
 5. **Ramadan groceries.**
 6. **Deployment:** `render.yaml`, Cloudflare Pages settings, and a `DEPLOY.md` with exact steps for Atlas, Google Cloud Console, Render, Cloudflare Pages and an uptime monitor on `/health`.
 
+## Extra features (phase 7)
+
+Added after launch planning. Keep each one small.
+
+**Clients**
+- **Reorder:** on a delivered or cancelled shop order, "عاود نفس الكوموند" refills the cart from the shop's *current* products and prices (unavailable products are skipped, and the client is told).
+- **Order history:** page `/orders` (bottom nav "كومونداتي"). Logged-in clients see their account's orders (`GET /api/orders/mine`); every visitor also sees the orders saved on this phone (up to 20).
+- **Special request (`errand`, توصيلة):** a third order type with free text (e.g. "جيبلي دوا من الفرمسية"), no products and no shop. It has its own delivery fee in Settings. The price works like Ramadan: after accepting, the driver enters what he paid (0 if nothing), the client approves or refuses, and `preparing` needs an approved price.
+- **Delivery estimate:** the median minutes from order to delivery over the last 30 delivered shop orders (14 days, at least 3), rounded up to 5. Shown at checkout and on the tracking page while the order is active. Hidden when there is not enough data.
+
+**Shops**
+- **Opening hours:** optional `hours { open, close }` ("HH:MM", Tunisian time, may pass midnight). With hours set, the shop is open only inside them; the manual switch can still close it (holiday). Orders are refused outside the hours.
+- **New order alert and ticket:** the shop screen beeps and vibrates when a new order arrives (after one tap to allow sound), and each order has a print button for a simple ticket.
+- Out of stock in one tap already exists (the available switch on each product).
+
+**Drivers**
+- **Earnings:** today's and the last 7 days' delivered orders, cash collected and delivery fees earned.
+- **Online/offline switch:** `User.isOnline` (default true). Offline drivers get no push for new orders.
+- **Cash to hand in:** delivered orders have `settledAt` (null until the admin marks the driver's cash as received). The driver sees how much he holds.
+
+**Admin**
+- **Cash per driver:** list of unsettled cash by driver, with a button to mark it received.
+- **Promo codes:** `Promo { code, kind: free_delivery | amount, amount, minItemsTotal, firstOrderOnly, maxUses (0 = no limit), uses, isActive, expiresAt }`. The client types a code at checkout; the server checks it again when creating the order and stores `promoCode` and `discount` on the order. `total = itemsTotal + deliveryFee - discount`, never below 0. "First order" means no earlier non-cancelled order from that phone number.
+- **Daily summary:** for a chosen day: orders, delivered, cancelled (by reason), late, revenue, delivery fees, discounts, average delivery time, top 5 shops.
+- **Blocked phone numbers:** the admin blocks a number (from the list or from an order); orders from it are refused with a message to call the service.
+
 ## Required tests
 
 - Each valid transition works; invalid ones and wrong roles are rejected.
@@ -150,6 +176,6 @@ In tests, sign a JWT directly for a test user. Do not add a login bypass to the 
 
 ## Out of scope
 
-Online payment, live GPS, native apps, multi-shop orders, ratings, promo codes, chat.
+Online payment, live GPS tracking of the driver, native apps, multi-shop orders, ratings, chat.
 
 Start now with phase 1: give me a short plan, then build it.

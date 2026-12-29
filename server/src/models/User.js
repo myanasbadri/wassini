@@ -18,6 +18,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ROLES, default: 'client' },
     shopId: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop', default: null },
     isBlocked: { type: Boolean, default: false },
+    // Drivers only: offline drivers get no push for new orders.
+    isOnline: { type: Boolean, default: true },
     pushSubscriptions: { type: [pushSubscriptionSchema], default: [] },
   },
   { timestamps: true },
@@ -36,6 +38,7 @@ userSchema.methods.toPublic = function toPublic() {
     phone: this.phone,
     role: this.role,
     shopId: this.shopId ? this.shopId.toString() : null,
+    ...(this.role === 'livreur' && { isOnline: this.isOnline !== false }),
   };
 };
 

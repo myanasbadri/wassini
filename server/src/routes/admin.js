@@ -1,12 +1,25 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Order, Product, Settings, Shop, User, ORDER_STATUSES } from '../models/index.js';
-import { badRequest, notFound } from '../lib/errors.js';
+import mongoose from 'mongoose';
+import { BlockedPhone, Order, Product, Promo, Settings, Shop, User, ORDER_STATUSES } from '../models/index.js';
+import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { idParams, objectId, productSchema, settingsSchema, shopSchema, userUpdateSchema } from '../lib/schemas.js';
+import {
+  blockedPhoneSchema,
+  idParams,
+  objectId,
+  productSchema,
+  promoSchema,
+  promoUpdateSchema,
+  settingsSchema,
+  shopSchema,
+  userUpdateSchema,
+} from '../lib/schemas.js';
+import { isOpenNow } from '../lib/hours.js';
+import { phone8 } from '../lib/phone.js';
 import { orderForStaff, publicProduct, publicSettings } from '../lib/serialize.js';
-import { TIMEZONE } from '../lib/time.js';
+import { TIMEZONE, startOfTunisDay } from '../lib/time.js';
 import { STAFF_POPULATE } from './orders.js';
 
 const adminShop = (s) => ({
@@ -16,8 +29,27 @@ const adminShop = (s) => ({
   phone: s.phone,
   address: s.address,
   isOpen: s.isOpen,
+  isOpenNow: isOpenNow(s),
+  hours: s.hours?.open ? { open: s.hours.open, close: s.hours.close } : null,
   isActive: s.isActive,
 });
+const adminPromo = (p) => ({
+  id: String(p._id),
+  code: p.code,
+  kind: p.kind,
+  amount: p.amount,
+  minItemsTotal: p.minItemsTotal,
+  firstOrderOnly: p.firstOrderOnly,
+  maxUses: p.maxUses,
+  uses: p.uses,
+  isActive: p.isActive,
+  expiresAt: p.expiresAt,
+});
+const dayParam = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+const tunisDay = (date) => {
+  const start = date ? new Date(`${date}T00:00:00+01:00`) : startOfTunisDay();
+  return { start, end: new Date(start.getTime() + 24 * 3600 * 1000) };
+};
 const adminUser = (u) => ({ ...u.toPublic(), isBlocked: u.isBlocked, createdAt: u.createdAt });
 
 const ordersQuery = z.object({
@@ -129,7 +161,110 @@ export function adminRouter() {
   // Drivers list (to assign an order).
   router.get('/livreurs', async (_req, res) => {
     const users = await User.find({ role: 'livreur', isBlocked: false }).sort({ name: 1 });
-    res.json({ livreurs: users.map((u) => ({ id: String(u._id), name: u.name, phone: u.phone })) });
+    res.json({ livreurs: users.map((u) => ({ id: String(u._id), name: u.name, phone: u.phone, isOnline: u.isOnline !== false })) });
+  });
+
+  // Cash each driver still holds: delivered orders not yet handed in.
+  router.get('/cash', async (_req, res) => {
+    const rows = await Order.aggregate([
+      { $match: { status: 'delivered', settledAt: null, livreurId: { $ne: null } } },
+      { $group: { _id: '$livreurId', orders: { $sum: 1 }, cash: { $sum: '$total' }, since: { $min: '$updatedAt' } } },
+      { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'u' } },
+      { $sort: { cash: -1 } },
+    ]);
+    res.json({
+      drivers: rows.map((r) => ({ id: String(r._id), name: r.u[0]?.name ?? '', phone: r.u[0]?.phone ?? '', orders: r.orders, cash: r.cash, since: r.since })),
+    });
+  });
+  // The admin received this driver's cash: mark all his delivered, unsettled orders.
+  router.post('/livreurs/:id/settle', validate(idParams, 'params'), async (req, res) => {
+    const filter = { livreurId: new mongoose.Types.ObjectId(req.params.id), status: 'delivered', settledAt: null };
+    const [{ cash = 0, orders = 0 } = {}] = await Order.aggregate([
+      { $match: filter },
+      { $group: { _id: null, cash: { $sum: '$total' }, orders: { $sum: 1 } } },
+    ]);
+    if (!orders) throw conflict('nothing_to_settle');
+    const r = await Order.updateMany(filter, { $set: { settledAt: new Date() } });
+    res.json({ settled: { orders: r.modifiedCount, cash } });
+  });
+
+  // Summary of one Tunisian day (default today).
+  router.get('/stats/summary', validate(dayParam, 'query'), async (req, res) => {
+    const { start, end } = tunisDay(req.validQuery.date);
+    const orders = await Order.find({ createdAt: { $gte: start, $lt: end } })
+      .select('status total deliveryFee discount lateAt shopId createdAt statusHistory')
+      .populate({ path: 'shopId', select: 'name' });
+    const delivered = orders.filter((o) => o.status === 'delivered');
+    const cancelled = orders.filter((o) => o.status === 'cancelled');
+    const reasons = {};
+    for (const o of cancelled) {
+      const r = o.statusHistory.findLast((h) => h.status === 'cancelled')?.reason ?? 'other';
+      reasons[r] = (reasons[r] ?? 0) + 1;
+    }
+    const shops = new Map();
+    for (const o of delivered) {
+      if (!o.shopId) continue;
+      const k = String(o.shopId._id);
+      const row = shops.get(k) ?? { name: o.shopId.name, orders: 0, total: 0 };
+      row.orders += 1;
+      row.total += o.total;
+      shops.set(k, row);
+    }
+    const minutes = delivered
+      .map((o) => o.statusHistory.find((h) => h.status === 'delivered'))
+      .map((h, i) => (h ? (h.at - delivered[i].createdAt) / 60000 : null))
+      .filter((m) => m != null);
+    const sum = (list, k) => list.reduce((s, o) => s + (o[k] ?? 0), 0);
+    res.json({
+      summary: {
+        date: req.validQuery.date ?? null,
+        orders: orders.length,
+        delivered: delivered.length,
+        cancelled: cancelled.length,
+        cancelReasons: reasons,
+        late: orders.filter((o) => o.lateAt).length,
+        revenue: sum(delivered, 'total'),
+        deliveryFees: sum(delivered, 'deliveryFee'),
+        discounts: sum(delivered, 'discount'),
+        avgDeliveryMinutes: minutes.length ? Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) : null,
+        topShops: [...shops.values()].sort((a, b) => b.orders - a.orders || b.total - a.total).slice(0, 5),
+      },
+    });
+  });
+
+  // Promo codes.
+  router.get('/promos', async (_req, res) => {
+    const promos = await Promo.find().sort({ createdAt: -1 });
+    res.json({ promos: promos.map(adminPromo) });
+  });
+  router.post('/promos', validate(promoSchema), async (req, res) => {
+    if (await Promo.exists({ code: req.body.code })) throw conflict('promo_exists');
+    res.status(201).json({ promo: adminPromo(await Promo.create(req.body)) });
+  });
+  router.patch('/promos/:id', validate(idParams, 'params'), validate(promoUpdateSchema), async (req, res) => {
+    const promo = await Promo.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true, runValidators: true });
+    if (!promo) throw notFound();
+    res.json({ promo: adminPromo(promo) });
+  });
+
+  // Blocked phone numbers (orders from them are refused).
+  router.get('/blocked-phones', async (_req, res) => {
+    const list = await BlockedPhone.find().sort({ createdAt: -1 });
+    res.json({ phones: list.map((b) => ({ id: String(b._id), phone: b.phone, note: b.note, createdAt: b.createdAt })) });
+  });
+  router.post('/blocked-phones', validate(blockedPhoneSchema), async (req, res) => {
+    const number = phone8(req.body.phone);
+    const b = await BlockedPhone.findOneAndUpdate(
+      { phone: number },
+      { $set: { note: req.body.note }, $setOnInsert: { phone: number } },
+      { upsert: true, new: true },
+    );
+    res.status(201).json({ phone: { id: String(b._id), phone: b.phone, note: b.note, createdAt: b.createdAt } });
+  });
+  router.delete('/blocked-phones/:id', validate(idParams, 'params'), async (req, res) => {
+    const r = await BlockedPhone.deleteOne({ _id: req.params.id });
+    if (!r.deletedCount) throw notFound();
+    res.json({ ok: true });
   });
 
   // Settings: fees, phones, service open.

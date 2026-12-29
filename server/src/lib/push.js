@@ -31,9 +31,9 @@ export function createPushSender(vapid) {
     try {
       if (kind === 'created') {
         const shop = order.shopId ? await Shop.findById(order.shopId).select('name') : null;
-        await sendToUsers({ role: 'livreur' }, {
+        await sendToUsers({ role: 'livreur', isOnline: { $ne: false } }, {
           title: 'طلب جديد',
-          body: `${order.code}${shop ? ` · ${shop.name}` : order.type === 'ramadan' ? ' · قضية رمضان' : ''}`,
+          body: `${order.code}${shop ? ` · ${shop.name}` : order.type === 'ramadan' ? ' · قضية رمضان' : order.type === 'errand' ? ' · توصيلة' : ''}`,
           url: '/livreur',
           tag: `new-${order.code}`,
         });

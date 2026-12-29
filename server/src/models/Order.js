@@ -51,9 +51,15 @@ const orderSchema = new mongoose.Schema(
     status: { type: String, enum: ORDER_STATUSES, default: 'pending' },
     statusHistory: { type: [historySchema], default: [] },
     requestedFor: { type: Date, default: null },
+    // Errand (special request) only: what the client wants done.
+    request: { type: String, trim: true, default: '' },
+    promoCode: { type: String, default: null },
+    discount: millimes({ default: 0 }),
+    // Delivered orders: when the admin received this cash from the driver.
+    settledAt: { type: Date, default: null },
     // Set once when the order stayed pending too long (see lib/lateOrders.js).
     lateAt: { type: Date, default: null },
-    // Ramadan orders only: the estimate shown at checkout, and the price approval state.
+    // Ramadan and errand orders: the estimate shown at checkout, and the price approval state.
     estimatedItemsTotal: millimes({ default: null }),
     priceStatus: { type: String, enum: [...PRICE_STATUSES, null], default: null },
   },
@@ -66,6 +72,8 @@ orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ livreurId: 1, status: 1, updatedAt: -1 });
 // Shop's incoming orders.
 orderSchema.index({ shopId: 1, status: 1, createdAt: -1 });
+// First-order promo check and blocked numbers.
+orderSchema.index({ 'customer.phone': 1 });
 // Client's own orders.
 orderSchema.index({ clientId: 1, createdAt: -1 });
 // Idempotent creation: only enforce uniqueness when a key was sent.

@@ -2,9 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { storage } from './lib/storage.js';
 import { lineTotal } from './lib/money.js';
 
-// Cart of ONE shop (or the Ramadan catalogue). Prices here are only for display:
+// Cart of ONE shop (or the Ramadan catalogue, or an errand: free text, no lines). Prices here are only for display:
 // the server prices every order from the database.
-const empty = { type: 'shop', shopId: null, shopName: '', lines: [], checkoutKey: null };
+const empty = { type: 'shop', shopId: null, shopName: '', lines: [], request: '', checkoutKey: null };
 const CartContext = createContext(null);
 
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -32,6 +32,19 @@ export function CartProvider({ children }) {
 
   const clear = useCallback(() => setCart(empty), []);
 
+  /** Replace the whole cart (reorder). lines: [{ product, quantity }]. */
+  const replaceWith = useCallback((target, lines) => {
+    setCart({
+      ...empty,
+      ...target,
+      lines: lines.map(({ product: p, quantity }) => ({ productId: p.id, name: p.name, price: p.price, unit: p.unit, imageUrl: p.imageUrl, quantity })),
+    });
+  }, []);
+
+  /** Start a special request (errand). */
+  const startErrand = useCallback((shopName) => setCart({ ...empty, type: 'errand', shopName }), []);
+  const setRequest = useCallback((request) => setCart((c) => ({ ...c, request, checkoutKey: null })), []);
+
   /** Same key for every retry of the same cart: a double tap never creates two orders. */
   const getCheckoutKey = useCallback(() => {
     if (cart.checkoutKey) return cart.checkoutKey;
@@ -44,8 +57,9 @@ export function CartProvider({ children }) {
     const itemsTotal = cart.lines.reduce((s, l) => s + lineTotal(l.price, l.quantity), 0);
     const count = cart.lines.length;
     const quantityOf = (productId) => cart.lines.find((l) => l.productId === productId)?.quantity ?? 0;
-    return { cart, itemsTotal, count, quantityOf, setQuantity, clear, getCheckoutKey };
-  }, [cart, setQuantity, clear, getCheckoutKey]);
+    const isEmpty = cart.type === 'errand' ? false : count === 0;
+    return { cart, itemsTotal, count, isEmpty, quantityOf, setQuantity, clear, replaceWith, startErrand, setRequest, getCheckoutKey };
+  }, [cart, setQuantity, clear, replaceWith, startErrand, setRequest, getCheckoutKey]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

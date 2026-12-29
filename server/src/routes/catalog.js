@@ -1,5 +1,10 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { Shop, Product, Settings, RAMADAN_CATEGORY } from '../models/index.js';
+import { limiter } from '../middleware/rateLimit.js';
+import { deliveryEtaMinutes } from '../lib/eta.js';
+import { checkPromo, publicPromo } from '../lib/promo.js';
+import { phone, promoCode } from '../lib/schemas.js';
 import { notFound } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
 import { idParams } from '../lib/schemas.js';
@@ -9,8 +14,20 @@ export function catalogRouter() {
   const router = Router();
 
   router.get('/settings', async (_req, res) => {
-    res.json({ settings: publicSettings(await Settings.getMain()) });
+    const [settings, etaMinutes] = await Promise.all([Settings.getMain(), deliveryEtaMinutes()]);
+    res.json({ settings: { ...publicSettings(settings), etaMinutes } });
   });
+
+  // Checkout preview of a promo code. The server checks it again when the order is created.
+  router.post(
+    '/promos/check',
+    limiter(10 * 60 * 1000, 30),
+    validate(z.object({ code: promoCode, phone: phone.optional() }).strict()),
+    async (req, res) => {
+      const promo = await checkPromo(req.body.code, { phone: req.body.phone });
+      res.json({ promo: publicPromo(promo) });
+    },
+  );
 
   router.get('/shops', async (_req, res) => {
     const shops = await Shop.find({ isActive: true, category: { $ne: RAMADAN_CATEGORY } }).sort({ isOpen: -1, name: 1 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import { CANCEL_REASONS, ORDER_STATUSES, ROLES, UNITS } from '../models/index.js';
+import { CANCEL_REASONS, ORDER_STATUSES, PROMO_KINDS, ROLES, UNITS } from '../models/index.js';
 
 export const objectId = z.string().refine((v) => mongoose.isValidObjectId(v), 'invalid id');
 export const idParams = z.object({ id: objectId });
@@ -29,6 +29,10 @@ export const customerSchema = z.object({
   location: location.optional(),
 });
 
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
+// Opening hours, or null for "no hours: only the manual switch".
+export const hoursSchema = z.union([z.object({ open: hhmm, close: hhmm }).strict(), z.null()]);
+
 export const shopSchema = z
   .object({
     name: text(80).min(2),
@@ -37,6 +41,7 @@ export const shopSchema = z
     address: text(200).default(''),
     isOpen: z.boolean().default(false),
     isActive: z.boolean().default(true),
+    hours: hoursSchema.default(null),
   })
   .strict();
 
@@ -71,9 +76,31 @@ export const userUpdateSchema = z
 
 export const settingsSchema = z
   .object({
-    deliveryFees: z.object({ shop: millimes, ramadan: millimes }).strict().optional(),
+    deliveryFees: z.object({ shop: millimes, ramadan: millimes, errand: millimes }).strict().optional(),
     servicePhone: optionalPhone.optional(),
     whatsappNumber: z.union([z.literal(''), z.string().trim().regex(/^\d{8,15}$/, 'digits only, with country code')]).optional(),
     isServiceOpen: z.boolean().optional(),
   })
   .strict();
+
+export const promoCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,20}$/, 'invalid code');
+
+export const promoSchema = z
+  .object({
+    code: promoCode,
+    kind: z.enum(PROMO_KINDS),
+    amount: millimes.default(0),
+    minItemsTotal: millimes.default(0),
+    firstOrderOnly: z.boolean().default(false),
+    maxUses: z.number().int().min(0).max(100_000).default(0),
+    isActive: z.boolean().default(true),
+    expiresAt: z.union([z.null(), z.coerce.date()]).default(null),
+  })
+  .strict()
+  .refine((p) => p.kind !== 'amount' || p.amount > 0, { message: 'amount required', path: ['amount'] });
+
+export const promoUpdateSchema = z
+  .object({ isActive: z.boolean().optional(), maxUses: z.number().int().min(0).max(100_000).optional(), expiresAt: z.union([z.null(), z.coerce.date()]).optional() })
+  .strict();
+
+export const blockedPhoneSchema = z.object({ phone, note: text(100).default('') }).strict();

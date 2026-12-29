@@ -81,8 +81,8 @@ describe('roles', () => {
 
   it('admin updates fees; the next order uses them', async () => {
     const admin = await createUser({ role: 'admin' });
-    const res = await request(app).patch('/api/admin/settings').set(auth(admin.token)).send({ deliveryFees: { shop: 2500, ramadan: 4000 } });
-    expect(res.body.settings.deliveryFees).toEqual({ shop: 2500, ramadan: 4000 });
+    const res = await request(app).patch('/api/admin/settings').set(auth(admin.token)).send({ deliveryFees: { shop: 2500, ramadan: 4000, errand: 3500 } });
+    expect(res.body.settings.deliveryFees).toEqual({ shop: 2500, ramadan: 4000, errand: 3500 });
     expect((await request(app).get('/api/settings')).body.settings.deliveryFees.shop).toBe(2500);
   });
 });

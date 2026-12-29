@@ -1,3 +1,5 @@
+import { isOpenNow } from './hours.js';
+
 // Shapes sent to clients. Never include trackingToken (except to its creator),
 // idempotencyKey, googleId or staff emails.
 
@@ -32,17 +34,21 @@ export function orderForStaff(order, role) {
     itemsTotal: order.itemsTotal,
     estimatedItemsTotal: order.estimatedItemsTotal,
     deliveryFee: order.deliveryFee,
+    discount: order.discount ?? 0,
+    promoCode: order.promoCode ?? null,
     total: order.total,
     priceStatus: order.priceStatus,
     requestedFor: order.requestedFor,
+    request: order.request ?? '',
     isLate: Boolean(order.lateAt) && order.status === 'pending',
+    settledAt: order.settledAt ?? null,
     statusHistory: order.statusHistory.map((h) => ({ status: h.status, role: h.role, at: h.at, reason: h.reason })),
     createdAt: order.createdAt,
   };
 }
 
 /** Public tracking view: only what the tracking page needs. No internal IDs. */
-export function orderForTracking(order, { shop, livreur, settings }) {
+export function orderForTracking(order, { shop, livreur, settings, etaMinutes = null }) {
   return {
     code: order.code,
     type: order.type,
@@ -55,8 +61,11 @@ export function orderForTracking(order, { shop, livreur, settings }) {
     itemsTotal: order.itemsTotal,
     estimatedItemsTotal: order.estimatedItemsTotal,
     deliveryFee: order.deliveryFee,
+    discount: order.discount ?? 0,
     total: order.total,
     priceStatus: order.priceStatus,
+    request: order.request ?? '',
+    etaMinutes: ['delivered', 'cancelled'].includes(order.status) ? null : etaMinutes,
     customer: { name: order.customer.name, address: order.customer.address, note: order.customer.note },
     shop: shop ? { name: shop.name, phone: shop.phone } : null,
     livreur: livreur ? { name: livreur.name, phone: livreur.phone } : null,
@@ -66,7 +75,11 @@ export function orderForTracking(order, { shop, livreur, settings }) {
   };
 }
 
-export const publicShop = (s) => ({ id: id(s), name: s.name, category: s.category, isOpen: s.isOpen, address: s.address });
+const hours = (s) => (s.hours?.open ? { open: s.hours.open, close: s.hours.close } : null);
+/** isOpen = takes orders right now (manual switch AND opening hours). */
+export const publicShop = (s) => ({ id: id(s), name: s.name, category: s.category, isOpen: isOpenNow(s), hours: hours(s), address: s.address });
+/** The shop's own view: also the manual switch alone. */
+export const ownShop = (s) => ({ ...publicShop(s), phone: s.phone, manualOpen: s.isOpen });
 export const publicProduct = (p) => ({
   id: id(p),
   name: p.name,
@@ -76,7 +89,7 @@ export const publicProduct = (p) => ({
   isAvailable: p.isAvailable,
 });
 export const publicSettings = (s) => ({
-  deliveryFees: { shop: s.deliveryFees.shop, ramadan: s.deliveryFees.ramadan },
+  deliveryFees: { shop: s.deliveryFees.shop, ramadan: s.deliveryFees.ramadan, errand: s.deliveryFees.errand ?? 0 },
   servicePhone: s.servicePhone,
   whatsappNumber: s.whatsappNumber,
   isServiceOpen: s.isServiceOpen,

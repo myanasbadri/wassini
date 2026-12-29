@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Order, Shop, User, Settings } from '../models/index.js';
+import { Order, Product, Shop, User, Settings, PRICED_LATER, RAMADAN_CATEGORY } from '../models/index.js';
+import { publicProduct } from '../lib/serialize.js';
+import { isOpenNow } from '../lib/hours.js';
+import { deliveryEtaMinutes } from '../lib/eta.js';
 import { conflict, notFound } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
 import { limiter } from '../middleware/rateLimit.js';
@@ -21,12 +24,13 @@ async function findByToken(token) {
 }
 
 async function trackingView(order) {
-  const [shop, livreur, settings] = await Promise.all([
+  const [shop, livreur, settings, etaMinutes] = await Promise.all([
     order.shopId ? Shop.findById(order.shopId).select('name phone') : null,
     order.livreurId ? User.findById(order.livreurId).select('name phone') : null,
     Settings.getMain(),
+    order.type === 'shop' ? deliveryEtaMinutes() : null,
   ]);
-  return orderForTracking(order, { shop, livreur, settings });
+  return orderForTracking(order, { shop, livreur, settings, etaMinutes });
 }
 
 export function trackRouter() {
@@ -36,6 +40,25 @@ export function trackRouter() {
   router.get('/:token', validate(tokenParams, 'params'), async (req, res) => {
     const order = await findByToken(req.params.token);
     res.json({ order: await trackingView(order) });
+  });
+
+  // Reorder: the same products from the same shop, at today's prices. Unavailable ones are skipped.
+  router.get('/:token/reorder', validate(tokenParams, 'params'), async (req, res) => {
+    const order = await findByToken(req.params.token);
+    if (order.type !== 'shop' || !['delivered', 'cancelled'].includes(order.status)) throw conflict('invalid_transition');
+    const shop = await Shop.findOne({ _id: order.shopId, isActive: true, category: { $ne: RAMADAN_CATEGORY } });
+    if (!shop) throw notFound('shop_not_found');
+    const ids = order.items.map((i) => i.productId).filter(Boolean);
+    const products = await Product.find({ _id: { $in: ids }, shopId: shop._id, isAvailable: true });
+    const byId = new Map(products.map((p) => [String(p._id), p]));
+    const lines = order.items
+      .filter((i) => byId.has(String(i.productId)))
+      .map((i) => ({ product: publicProduct(byId.get(String(i.productId))), quantity: i.quantity }));
+    res.json({
+      shop: { id: String(shop._id), name: shop.name, isOpen: isOpenNow(shop) },
+      lines,
+      missing: order.items.length - lines.length,
+    });
   });
 
   // The person holding the token (the client) may cancel while pending.
@@ -54,7 +77,7 @@ export function trackRouter() {
     validate(z.object({ decision: z.enum(['approve', 'refuse']) }).strict()),
     async (req, res) => {
       const order = await findByToken(req.params.token);
-      if (order.type !== 'ramadan' || order.priceStatus !== 'awaiting_approval' || order.status !== 'accepted') {
+      if (!PRICED_LATER.includes(order.type) || order.priceStatus !== 'awaiting_approval' || order.status !== 'accepted') {
         throw conflict('invalid_transition');
       }
       const actor = { role: req.user?.role === 'client' ? 'client' : 'guest', id: req.user?._id ?? null };

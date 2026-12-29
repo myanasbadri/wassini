@@ -4,6 +4,7 @@ import { useLiveRefetch } from '../lib/socket.js';
 import PushPrompt from '../components/PushPrompt.jsx';
 import StaffOrder from '../components/StaffOrder.jsx';
 import { ErrorBox, Loading, Money } from '../components/ui.jsx';
+import { formatMillimes } from '../lib/money.js';
 import { t } from '../text.js';
 
 export default function Livreur() {
@@ -25,20 +26,48 @@ export default function Livreur() {
 
   if (!mine) return error ? <ErrorBox error={error} onRetry={load} /> : <Loading />;
 
+  const setOnline = async () => {
+    try {
+      const { user } = await api('/api/livreur/me', { method: 'PATCH', body: { isOnline: !mine.isOnline } });
+      setMine((m) => ({ ...m, isOnline: user.isOnline }));
+    } catch (err) {
+      setError(err);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <PushPrompt />
       {error && <ErrorBox error={error} onRetry={load} />}
 
-      <section className="card grid grid-cols-2 gap-3 bg-teal-50 text-center">
-        <div>
-          <p className="text-slate-600">{t.livreur.cashToday}</p>
-          <Money value={mine.today.cash} className="text-2xl font-bold" />
-        </div>
-        <div>
-          <p className="text-slate-600">{t.livreur.deliveredToday}</p>
-          <p className="text-2xl font-bold">{mine.today.delivered}</p>
-        </div>
+      <button onClick={setOnline} className={`btn-big ${mine.isOnline ? '' : '!bg-slate-500'}`}>
+        {mine.isOnline ? `🟢 ${t.livreur.online} · ${t.livreur.goOffline}` : `⚫ ${t.livreur.offline} · ${t.livreur.goOnline}`}
+      </button>
+
+      <section className="card space-y-3 bg-teal-50">
+        {[
+          ['today', t.livreur.today],
+          ['week', t.livreur.week],
+        ].map(([k, label]) => (
+          <div key={k} className="grid grid-cols-[auto_1fr_1fr_1fr] items-center gap-3 text-center">
+            <p className="text-start font-bold">{label}</p>
+            <div>
+              <p className="text-2xl font-bold">{mine[k].delivered}</p>
+              <p className="text-sm text-slate-600">{t.livreur.deliveredCount}</p>
+            </div>
+            <div>
+              <Money value={mine[k].fees} className="text-xl font-bold" />
+              <p className="text-sm text-slate-600">{t.livreur.earned}</p>
+            </div>
+            <div>
+              <Money value={mine[k].cash} className="text-xl font-bold" />
+              <p className="text-sm text-slate-600">{t.livreur.cash}</p>
+            </div>
+          </div>
+        ))}
+        {mine.unsettledCash > 0 && (
+          <p className="rounded-xl bg-white p-3 font-semibold">💵 {t.livreur.unsettled.replace('{amount}', formatMillimes(mine.unsettledCash))}</p>
+        )}
       </section>
 
       <section className="space-y-3">

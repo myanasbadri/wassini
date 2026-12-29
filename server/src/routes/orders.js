@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Order } from '../models/index.js';
+import { Order, PRICED_LATER } from '../models/index.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -36,9 +36,17 @@ export function ordersRouter() {
 
   // A logged-in client's own orders.
   router.get('/mine', requireAuth, async (req, res) => {
-    const orders = await Order.find({ clientId: req.user._id }).sort({ createdAt: -1 }).limit(30);
+    const orders = await Order.find({ clientId: req.user._id }).sort({ createdAt: -1 }).limit(30).populate({ path: 'shopId', select: 'name' });
     res.json({
-      orders: orders.map((o) => ({ code: o.code, trackingToken: o.trackingToken, status: o.status, total: o.total, createdAt: o.createdAt })),
+      orders: orders.map((o) => ({
+        code: o.code,
+        trackingToken: o.trackingToken,
+        type: o.type,
+        shopName: o.shopId?.name ?? null,
+        status: o.status,
+        total: o.total,
+        createdAt: o.createdAt,
+      })),
     });
   });
 
@@ -52,16 +60,18 @@ export function ordersRouter() {
     res.json({ order: orderForStaff(order, req.user.role) });
   });
 
-  // Ramadan: the assigned livreur enters the real price after buying; the client must approve it.
+  // Ramadan and errands: the assigned livreur enters the real price after buying; the client must approve it.
+  // An errand may cost nothing (just carrying something): 0 is allowed there.
   router.patch(
     '/:id/price',
     requireRole('livreur', 'admin'),
     validate(idParams, 'params'),
-    validate(z.object({ itemsTotal: millimes.min(1) }).strict()),
+    validate(z.object({ itemsTotal: millimes }).strict()),
     async (req, res) => {
       const order = await Order.findById(req.params.id);
       if (!order) throw notFound();
-      if (order.type !== 'ramadan') throw conflict('not_ramadan');
+      if (!PRICED_LATER.includes(order.type)) throw conflict('not_ramadan');
+      if (order.type === 'ramadan' && req.body.itemsTotal < 1) throw badRequest('validation_error');
       if (req.user.role === 'livreur' && String(order.livreurId) !== String(req.user._id)) throw forbidden('not_allowed');
       if (order.status !== 'accepted' || !['estimated', 'awaiting_approval'].includes(order.priceStatus)) {
         throw conflict('invalid_transition');
@@ -69,7 +79,7 @@ export function ordersRouter() {
       const { itemsTotal } = req.body;
       const updated = await Order.findOneAndUpdate(
         { _id: order._id, status: 'accepted', priceStatus: { $in: ['estimated', 'awaiting_approval'] } },
-        { $set: { itemsTotal, total: itemsTotal + order.deliveryFee, priceStatus: 'awaiting_approval' } },
+        { $set: { itemsTotal, total: Math.max(0, itemsTotal + order.deliveryFee - (order.discount ?? 0)), priceStatus: 'awaiting_approval' } },
         { new: true },
       ).populate(STAFF_POPULATE);
       if (!updated) throw conflict('order_changed');

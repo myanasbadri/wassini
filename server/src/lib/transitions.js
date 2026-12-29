@@ -1,5 +1,5 @@
 // THE order lifecycle. Every route that changes an order's status goes through here.
-import { Order, User, CANCEL_REASONS } from '../models/index.js';
+import { Order, User, CANCEL_REASONS, PRICED_LATER } from '../models/index.js';
 import { AppError, badRequest, conflict, forbidden, notFound } from './errors.js';
 import { emitOrder } from '../events.js';
 
@@ -52,7 +52,7 @@ export function checkTransition(order, to, actor, { reason } = {}) {
     case 'preparing':
     case 'ready':
       if (!(isAdmin || isAssignedLivreur || isOwnShop)) return 'forbidden';
-      if (to === 'preparing' && order.type === 'ramadan' && order.priceStatus !== 'approved') return 'price_not_approved';
+      if (to === 'preparing' && PRICED_LATER.includes(order.type) && order.priceStatus !== 'approved') return 'price_not_approved';
       return null;
     default: // on_the_way, delivered
       return isAdmin || isAssignedLivreur ? null : 'forbidden';
@@ -101,7 +101,7 @@ export async function applyTransition(orderId, to, actor, { reason, livreurId } 
       set.livreurId = actor.id;
     }
   }
-  if (to === 'preparing' && order.type === 'ramadan') filter.priceStatus = 'approved';
+  if (to === 'preparing' && PRICED_LATER.includes(order.type)) filter.priceStatus = 'approved';
 
   const updated = await Order.findOneAndUpdate(
     filter,
