@@ -3,7 +3,7 @@
 Three free services: **MongoDB Atlas** (database), **Render** (API), **Cloudflare Pages** (website).
 Do the steps in this order. Replace the example names with yours.
 
-You need: the code on a GitHub repository (Render and Cloudflare deploy from GitHub), and Node 20.12+ locally.
+You need: a **private** GitHub repository with the code (`git remote add origin https://github.com/<you>/wassini.git` then `git push -u origin master`). Render and Cloudflare deploy from GitHub; you also need Node 20.12+ locally.
 
 ---
 
@@ -112,8 +112,8 @@ The `VITE_` variables are baked in at build time: after changing one, use **Depl
 ## 7. First admin and data
 
 1. Open the site → **دخول** → log in with an email listed in `ADMIN_EMAILS`. You are admin.
-2. **الإدارة → الإعدادات**: set the delivery fees, the service phone and the WhatsApp number (with `216`, digits only).
-3. **الحوانت**: add the 3–5 shops and their products (prices in dinars, image = a URL).
+2. **الإدارة → الإعدادات**: set the delivery fees (shop, Ramadan, توصيلة), the service phone and the WhatsApp number (with `216`, digits only).
+3. **الحوانت**: add the 3–5 shops, their opening hours if they have fixed ones, and their products (prices in dinars; every product needs a photo, taken with the phone or pasted as a link).
    For Ramadan groceries, add a shop whose **category is exactly `ramadan`**: its products are the grocery catalogue (estimated prices). It does not appear in the shop list.
 4. Ask the driver and each shop to log in once with Google (they get the role `client`), then in **المستعملين** give them the role `ليفرور` or `حانوت` (+ their shop).
 5. On each staff phone: open the site, tap **فعّل التنبيهات**. On iPhone, first **Share → Add to Home Screen**, open the app from the Home Screen, then enable notifications.
