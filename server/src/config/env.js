@@ -13,7 +13,15 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: required('VAPID_PUBLIC_KEY'),
   VAPID_PRIVATE_KEY: required('VAPID_PRIVATE_KEY'),
   VAPID_SUBJECT: required('VAPID_SUBJECT').refine((v) => /^(mailto:|https:\/\/)/.test(v), 'VAPID_SUBJECT must start with mailto: or https://'),
-});
+  // Optional: product photo uploads (signed, see routes/uploads.js). All three, or none.
+  CLOUDINARY_CLOUD_NAME: z.string().trim().default(''),
+  CLOUDINARY_API_KEY: z.string().trim().default(''),
+  CLOUDINARY_API_SECRET: z.string().trim().default(''),
+}).refine(
+  (e) => [e.CLOUDINARY_CLOUD_NAME, e.CLOUDINARY_API_KEY, e.CLOUDINARY_API_SECRET].every(Boolean) ||
+    ![e.CLOUDINARY_CLOUD_NAME, e.CLOUDINARY_API_KEY, e.CLOUDINARY_API_SECRET].some(Boolean),
+  { message: 'Set all of CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET, or none of them' },
+);
 
 /** Parse env vars. Throws with a readable message listing every problem. */
 export function parseEnv(env = process.env) {
@@ -33,5 +41,8 @@ export function parseEnv(env = process.env) {
     clientUrl: e.CLIENT_URL.replace(/\/$/, ''),
     adminEmails: e.ADMIN_EMAILS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
     vapid: { publicKey: e.VAPID_PUBLIC_KEY, privateKey: e.VAPID_PRIVATE_KEY, subject: e.VAPID_SUBJECT },
+    cloudinary: e.CLOUDINARY_CLOUD_NAME
+      ? { cloudName: e.CLOUDINARY_CLOUD_NAME, apiKey: e.CLOUDINARY_API_KEY, apiSecret: e.CLOUDINARY_API_SECRET }
+      : null,
   };
 }

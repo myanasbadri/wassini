@@ -46,7 +46,7 @@ The icons are `lucide-react`:
 | Route line ends | `Store`, `House` |
 | Search box | `Search` |
 | Ramadan card | `ShoppingBasket` |
-| Category tiles | `Carrot` (خضّار), `Store` (عطّار), `Croissant` (مخبزة), `Beef` (جزّار) |
+| Category tiles | `Carrot` (خضّار), `Store` (عطّار), `Croissant` (مخبزة), `Beef` (جزّار), `UtensilsCrossed` (مطاعم, added after the Figma frame) |
 | Bottom nav | `House`, `ReceiptText`, `User` |
 | Tracking page | `ChevronRight` (back), `Check`, `Phone` |
 
@@ -67,7 +67,7 @@ The icons are `lucide-react`:
    - Only shown when an order saved on this phone is still active.
 5. **Content** (padding 24/20, gap 24):
    - **Services:** "قضية رمضان" card (tint background, radius-card, padding 16, gap 8): basket icon, `type-heading` title, `type-caption` muted text. The توصيلة card is left out, because the app has no such service.
-   - **Categories:** "شنوة نوع الحانوت؟" in `type-title`, then 4 tiles spread across the row.
+   - **Categories:** "شنوة نوع الحانوت؟" in `type-title`, then 5 tiles in 5 equal columns (Figma had 4; مطاعم was added later). Tiles are square, at most 64px, so the row fits from 360px.
      - Each tile is a surface box with a line border, radius-card, padding 16 and a 28px icon, with a `type-label` label under it.
      - Tapping a tile filters the shop list.
    - **Shops:** "حوانت قريبة ليك" in `type-title`, then shop cards.

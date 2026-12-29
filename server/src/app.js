@@ -11,6 +11,7 @@ import { livreurRouter } from './routes/livreur.js';
 import { shopRouter } from './routes/shop.js';
 import { adminRouter } from './routes/admin.js';
 import { pushRouter } from './routes/push.js';
+import { uploadsRouter } from './routes/uploads.js';
 import { createGoogleVerifier } from './lib/google.js';
 
 /**
@@ -47,6 +48,7 @@ export function createApp(config, { verifyGoogleCredential } = {}) {
   app.use('/api/shop', shopRouter());
   app.use('/api/admin', adminRouter());
   app.use('/api/push', pushRouter());
+  app.use('/api/uploads', uploadsRouter(config));
 
   app.use(notFoundHandler);
   app.use(errorHandler(config.isProd));

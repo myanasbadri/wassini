@@ -107,3 +107,22 @@ describe('shop categories', () => {
     expect(filterShops(shops, {})).toHaveLength(2);
   });
 });
+
+import { mapsUrl } from './format.js';
+import { thumbUrl } from './upload.js';
+
+describe('restaurants, GPS links and photos', () => {
+  it('matches restaurant categories', () => {
+    expect(categoryOf('مطعم')).toBe('restaurant');
+    expect(categoryOf('Pizza & snack')).toBe('restaurant');
+  });
+  it('opens the exact GPS point when there is one', () => {
+    expect(mapsUrl('Rue 1', { lat: 35.03, lng: 9.48 })).toContain('query=35.03%2C9.48');
+    expect(mapsUrl('Rue 1')).toContain('query=Rue%201');
+  });
+  it('asks Cloudinary for a small square copy', () => {
+    const url = 'https://res.cloudinary.com/demo/image/upload/v1/wassini/products/a.jpg';
+    expect(thumbUrl(url, 64)).toBe('https://res.cloudinary.com/demo/image/upload/c_fill,w_128,h_128,q_auto,f_auto/v1/wassini/products/a.jpg');
+    expect(thumbUrl('https://example.com/a.jpg', 64)).toBe('https://example.com/a.jpg');
+  });
+});

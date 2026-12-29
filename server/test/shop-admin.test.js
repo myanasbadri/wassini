@@ -5,6 +5,7 @@ import { Product, User } from '../src/models/index.js';
 
 useTestDb();
 const app = makeApp();
+const IMG = 'https://res.cloudinary.com/demo/image/upload/v1/wassini/products/pain.jpg';
 
 describe('shop isolation', () => {
   it("a shop cannot read or change another shop's products", async () => {
@@ -25,11 +26,16 @@ describe('shop isolation', () => {
     const theirs = await createShopWithProducts({ name: 'Theirs' });
     const { token } = await createUser({ role: 'shop', shopId: mine.shop._id });
 
-    const created = await request(app).post('/api/shop/products').set(auth(token)).send({ name: 'Pain', price: 200 });
+    const noPhoto = await request(app).post('/api/shop/products').set(auth(token)).send({ name: 'Pain', price: 200 });
+    expect(noPhoto.status).toBe(400); // every product needs a picture
+    const created = await request(app).post('/api/shop/products').set(auth(token)).send({ name: 'Pain', price: 200, imageUrl: IMG });
     expect(created.status).toBe(201);
+    expect(created.body.product.imageUrl).toBe(IMG);
+    const removePhoto = await request(app).patch(`/api/shop/products/${created.body.product.id}`).set(auth(token)).send({ imageUrl: '' });
+    expect(removePhoto.status).toBe(400);
     expect(String((await Product.findById(created.body.product.id)).shopId)).toBe(String(mine.shop._id));
 
-    const sneaky = await request(app).post('/api/shop/products').set(auth(token)).send({ name: 'X', price: 1, shopId: String(theirs.shop._id) });
+    const sneaky = await request(app).post('/api/shop/products').set(auth(token)).send({ name: 'X', price: 1, imageUrl: IMG, shopId: String(theirs.shop._id) });
     expect(sneaky.status).toBe(400);
 
     const off = await request(app).patch(`/api/shop/products/${mine.p1._id}`).set(auth(token)).send({ isAvailable: false });

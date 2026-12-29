@@ -28,7 +28,8 @@ Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DE
 - Enforce role AND ownership on the server on every route. `req.user` is loaded from the DB per request. Shop queries always filter on `req.user.shopId`.
 - New Google users are `client`; only admins change roles; `ADMIN_EMAILS` become admin at login.
 - Auth: `Authorization: Bearer <jwt>` only, no cookies.
-- All state in MongoDB (Render restarts, no disk). Images are URLs.
+- All state in MongoDB (Render restarts, no disk). Images are URLs: product photos are uploaded from the browser straight to Cloudinary with a signature from `POST /api/uploads/signature` (shop/admin only; the secret stays on the server). Every new product needs an `imageUrl`.
+- Checkout can attach the customer's GPS point (`customer.location`). Only admins and drivers see it (map link). It never goes to an outside service.
 - Validate every input with zod (`.strict()` where extra fields matter).
 - Invalid transitions → 409. Accept is atomic (`status: "pending"`, `livreurId: null` filter).
 - Sockets are only a signal; clients refetch from the API (also on reconnect). Order rooms get no IDs.

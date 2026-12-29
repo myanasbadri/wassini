@@ -124,7 +124,7 @@ export default function Home() {
 
             <section className="flex flex-col gap-(--space-12)">
               <h2 className="type-title">{t.client.categoriesTitle}</h2>
-              <ul className="flex justify-between gap-(--space-8)">
+              <ul className="grid grid-cols-5 gap-(--space-8)">
                 {CATEGORIES.map((key) => {
                   const Icon = TILE_ICONS[key];
                   const on = tile === key;
@@ -134,10 +134,10 @@ export default function Home() {
                         type="button"
                         aria-pressed={on}
                         onClick={() => setTile(on ? null : key)}
-                        className="flex flex-col items-center gap-(--space-8)"
+                        className="flex w-full flex-col items-center gap-(--space-8)"
                       >
                         <span
-                          className={`flex rounded-(--radius-card) border p-(--space-16) ${on ? 'border-(--brand) bg-(--brand) text-(--accent)' : 'border-(--line) bg-(--surface) text-(--brand)'}`}
+                          className={`flex aspect-square w-full max-w-[64px] items-center justify-center rounded-(--radius-card) border ${on ? 'border-(--brand) bg-(--brand) text-(--accent)' : 'border-(--line) bg-(--surface) text-(--brand)'}`}
                         >
                           <Icon size={28} strokeWidth={1.75} aria-hidden />
                         </span>

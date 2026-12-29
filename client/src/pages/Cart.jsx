@@ -6,6 +6,8 @@ import { addRecentOrder, cacheSettings, getCachedSettings, getCustomer, saveCust
 import { orderWhatsappUrl } from '../lib/whatsapp.js';
 import { errorText } from '../lib/errors.js';
 import QtyStepper from '../components/QtyStepper.jsx';
+import LocationPicker from '../components/LocationPicker.jsx';
+import ProductImage from '../components/ProductImage.jsx';
 import { Money, Totals } from '../components/ui.jsx';
 import { t } from '../text.js';
 
@@ -22,6 +24,9 @@ export default function Cart() {
   const navigate = useNavigate();
   const [settings, setSettings] = useState(getCachedSettings());
   const [customer, setCustomer] = useState(getCustomer);
+  // GPS point for this order only (never saved on the phone: it changes from one order to the next).
+  const [location, setLocation] = useState(null);
+  const gps = location ? { lat: location.lat, lng: location.lng } : undefined;
   const [requestedFor, setRequestedFor] = useState(defaultRequestedFor);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -62,7 +67,7 @@ export default function Cart() {
         type: cart.type,
         ...(isRamadan ? { requestedFor: new Date(requestedFor).toISOString() } : { shopId: cart.shopId }),
         items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
-        customer,
+        customer: { ...customer, ...(gps && { location: gps }) },
       };
       const { order } = await api('/api/orders', { method: 'POST', body, headers: { 'Idempotency-Key': getCheckoutKey() } });
       saveCustomer(customer);
@@ -85,8 +90,9 @@ export default function Cart() {
 
       <ul className="card space-y-3">
         {cart.lines.map((l) => (
-          <li key={l.productId} className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+          <li key={l.productId} className="flex flex-wrap items-center gap-3">
+            <ProductImage url={l.imageUrl} size={56} />
+            <div className="flex-1">
               <p className="font-bold">{l.name}</p>
               <Money value={Math.round(l.price * l.quantity)} className="text-slate-600" />
             </div>
@@ -106,6 +112,7 @@ export default function Cart() {
           <label className="label" htmlFor="phone">{t.cart.phone}</label>
           <input id="phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" required placeholder="22 123 456" {...field('phone')} />
         </div>
+        <LocationPicker value={location} onChange={setLocation} />
         <div>
           <label className="label" htmlFor="address">{t.cart.address}</label>
           <textarea id="address" className="input min-h-24 py-2" required minLength={5} maxLength={200} placeholder={t.cart.addressHint} {...field('address')} />
@@ -133,7 +140,7 @@ export default function Cart() {
           <p className="font-semibold">{errorText(error)}</p>
           {offline && settings?.whatsappNumber && (
             <a
-              href={orderWhatsappUrl(settings.whatsappNumber, { shopName: cart.shopName, lines: cart.lines, customer, deliveryFee })}
+              href={orderWhatsappUrl(settings.whatsappNumber, { shopName: cart.shopName, lines: cart.lines, customer: { ...customer, location: gps }, deliveryFee })}
               target="_blank"
               rel="noreferrer"
               className="btn-green mt-3 w-full"

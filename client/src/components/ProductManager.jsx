@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { millimesToInput, parseDinars } from '../lib/money.js';
 import { t } from '../text.js';
 import { ErrorBox, Loading, Money, Toggle } from './ui.jsx';
+import ProductImage from './ProductImage.jsx';
+import { uploadProductPhoto } from '../lib/upload.js';
 
 /** Product list with price edit and availability switch. Used by shops and admins. */
 export default function ProductManager({ listUrl, createUrl, patchUrl }) {
@@ -55,8 +57,9 @@ export default function ProductManager({ listUrl, createUrl, patchUrl }) {
             onSubmit={async (body) => (await patch(p.id, body)) && setEditing(null)}
           />
         ) : (
-          <div key={p.id} className={`card flex flex-wrap items-center justify-between gap-3 ${p.isAvailable ? '' : 'opacity-70'}`}>
-            <div>
+          <div key={p.id} className={`card flex flex-wrap items-center gap-3 ${p.isAvailable ? '' : 'opacity-70'}`}>
+            <ProductImage url={p.imageUrl} size={56} />
+            <div className="flex-1">
               <p className="font-bold">{p.name}</p>
               <p>
                 <Money value={p.price} /> / {t.units[p.unit]}
@@ -87,6 +90,7 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '');
   const [open, setOpen] = useState(Boolean(initial));
   const [invalid, setInvalid] = useState(false);
+  const [photoError, setPhotoError] = useState('');
 
   if (!open) {
     return (
@@ -101,6 +105,7 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
     const millimes = parseDinars(price);
     if (millimes === null || !name.trim()) return setInvalid(true);
     setInvalid(false);
+    if (!imageUrl.trim()) return setPhotoError(t.products.photoRequired);
     const ok = await onSubmit({ name: name.trim(), price: millimes, unit, imageUrl: imageUrl.trim() });
     if (ok && !initial) {
       setName('');
@@ -129,10 +134,7 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
           </select>
         </div>
       </div>
-      <div>
-        <label className="label">{t.products.imageUrl}</label>
-        <input className="input" dir="ltr" type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://" />
-      </div>
+      <PhotoField imageUrl={imageUrl} setImageUrl={setImageUrl} error={photoError} setError={setPhotoError} />
       {invalid && <p className="text-red-700">{t.products.invalidPrice}</p>}
       <div className="flex gap-2">
         <button className="btn-primary flex-1">{submitLabel}</button>
@@ -141,5 +143,67 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
         </button>
       </div>
     </form>
+  );
+}
+
+/** Every product has a picture: take or pick a photo (uploaded to Cloudinary), or paste a link. */
+function PhotoField({ imageUrl, setImageUrl, error, setError }) {
+  const input = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return setError(t.products.photoNotImage);
+    setError('');
+    setUploading(true);
+    try {
+      setImageUrl(await uploadProductPhoto(file));
+    } catch (err) {
+      if (err.code === 'uploads_disabled') {
+        setShowLink(true);
+        setError(t.products.uploadsDisabled);
+      } else setError(err.status === 0 ? t.offline : t.products.uploadFailed);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <span className="label">{t.products.photo}</span>
+      <div className="flex items-center gap-3">
+        <ProductImage url={imageUrl} size={88} />
+        <div className="flex flex-1 flex-col gap-2">
+          <button type="button" onClick={() => input.current?.click()} disabled={uploading} className="btn-outline">
+            📷 {uploading ? t.products.uploading : imageUrl ? t.products.changePhoto : t.products.addPhoto}
+          </button>
+          <input ref={input} type="file" accept="image/*" onChange={pick} className="hidden" />
+          {!showLink && (
+            <button type="button" onClick={() => setShowLink(true)} className="text-start text-sm text-slate-500 underline">
+              {t.products.orLink}
+            </button>
+          )}
+        </div>
+      </div>
+      {showLink && (
+        <input
+          className="input"
+          dir="ltr"
+          type="url"
+          aria-label={t.products.imageUrl}
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder="https://"
+        />
+      )}
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

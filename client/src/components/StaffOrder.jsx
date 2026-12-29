@@ -91,9 +91,9 @@ export default function StaffOrder({ order, role, onChanged, livreurs }) {
               📞 {t.livreur.callShop}
             </a>
           )}
-          {order.customer.address && (
-            <a href={mapsUrl(order.customer.address)} target="_blank" rel="noreferrer" className="btn-outline">
-              🗺️ {t.livreur.maps}
+          {(order.customer.address || order.customer.location) && (
+            <a href={mapsUrl(order.customer.address, order.customer.location)} target="_blank" rel="noreferrer" className="btn-outline">
+              🗺️ {order.customer.location ? t.livreur.mapsGps : t.livreur.maps}
             </a>
           )}
         </div>

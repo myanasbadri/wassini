@@ -63,6 +63,19 @@ const shops = [
     ],
   },
   {
+    name: 'مطعم الحومة',
+    category: 'مطعم',
+    phone: '20000005',
+    address: 'نهج الجمهورية 3',
+    isOpen: true,
+    products: [
+      ['لبلابي', dt(2.5), 'piece'],
+      ['كفتاجي', dt(4.5), 'piece'],
+      ['سندويتش تونسي', dt(3.5), 'piece'],
+      ['كسكسي بالعلوش', dt(12), 'piece'],
+    ],
+  },
+  {
     name: 'صيدلية الشفاء',
     category: 'parapharmacie',
     phone: '20000004',

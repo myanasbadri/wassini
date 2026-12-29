@@ -14,6 +14,9 @@ const itemSchema = new mongoose.Schema(
   { _id: false },
 );
 
+// Exact delivery point from the customer's GPS (optional).
+const locationSchema = new mongoose.Schema({ lat: { type: Number, required: true }, lng: { type: Number, required: true } }, { _id: false });
+
 const historySchema = new mongoose.Schema(
   {
     status: { type: String, enum: ORDER_STATUSES, required: true },
@@ -37,6 +40,7 @@ const orderSchema = new mongoose.Schema(
       phone: { type: String, required: true, trim: true },
       address: { type: String, required: true, trim: true },
       note: { type: String, trim: true, default: '' },
+      location: { type: locationSchema, default: undefined },
     },
     shopId: { type: ObjectId, ref: 'Shop', default: null },
     livreurId: { type: ObjectId, ref: 'User', default: null },

@@ -14,13 +14,19 @@ export const phone = z
   .refine((v) => /^(\+216|00216)?\d{8}$/.test(v), 'invalid phone');
 const optionalPhone = z.union([z.literal(''), phone]);
 export const millimes = z.number().int().min(0).max(10_000_000);
-const imageUrl = z.union([z.literal(''), z.string().trim().url().max(500).refine((u) => /^https?:\/\//.test(u), 'http(s) only')]);
+// Every product has a picture (an https URL, usually from the Cloudinary upload).
+const imageUrl = z.string().trim().url().max(500).refine((u) => /^https:\/\//.test(u), 'https only');
+// Exact delivery point from the phone's GPS (optional).
+const location = z
+  .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+  .strict();
 
 export const customerSchema = z.object({
   name: text(60).min(2),
   phone,
   address: text(200).min(5),
   note: text(300).default(''),
+  location: location.optional(),
 });
 
 export const shopSchema = z
@@ -39,7 +45,7 @@ export const productSchema = z
     name: text(80).min(1),
     price: millimes,
     unit: z.enum(UNITS).default('piece'),
-    imageUrl: imageUrl.default(''),
+    imageUrl,
     isAvailable: z.boolean().default(true),
   })
   .strict();

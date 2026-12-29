@@ -1,11 +1,12 @@
-// Free-text shop categories → the 4 Figma category tiles (by keyword).
-export const CATEGORIES = ['greengrocer', 'grocer', 'bakery', 'butcher'];
+// Free-text shop categories → the category tiles on the home page (by keyword).
+export const CATEGORIES = ['greengrocer', 'grocer', 'bakery', 'butcher', 'restaurant'];
 
 const KEYWORDS = {
   greengrocer: ['خضار', 'خضّار', 'خضر', 'غلة', 'غلال', 'légume', 'legume', 'fruit'],
   grocer: ['عطار', 'عطّار', 'مواد غذائية', 'épicerie', 'epicerie', 'superette', 'grocery'],
   bakery: ['مخبز', 'خبز', 'مرطّبات', 'مرطبات', 'boulanger', 'pâtisserie', 'patisserie', 'bakery'],
   butcher: ['جزار', 'جزّار', 'لحم', 'boucher', 'butcher'],
+  restaurant: ['مطعم', 'مطاعم', 'أكلة', 'ماكلة', 'restaurant', 'fast food', 'fastfood', 'pizza', 'snack'],
 };
 
 /** The tile a category belongs to, or null. */

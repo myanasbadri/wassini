@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../lib/api.js';
 import { useCart } from '../cart.jsx';
+import ProductImage from '../components/ProductImage.jsx';
 import QtyStepper from '../components/QtyStepper.jsx';
 import CartBar from '../components/CartBar.jsx';
 import { ErrorBox, Loading, Money } from '../components/ui.jsx';
@@ -41,8 +42,8 @@ export default function ShopPage() {
       <ul className="space-y-3">
         {products.map((p) => (
           <li key={p.id} className={`card flex items-center gap-3 ${p.isAvailable ? '' : 'opacity-60'}`}>
-            {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
-            <div className="flex-1">
+            <ProductImage url={p.imageUrl} size={64} />
+            <div className="min-w-0 flex-1">
               <p className="text-lg font-bold">{p.name}</p>
               <p>
                 <Money value={p.price} /> {p.unit === 'kg' && <span className="text-slate-500">/ {t.shop.perKg}</span>}

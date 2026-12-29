@@ -17,10 +17,12 @@ export function CartProvider({ children }) {
   const setQuantity = useCallback((target, product, quantity) => {
     setCart((c) => {
       const base = c.type === target.type && c.shopId === target.shopId ? c : { ...empty, ...target };
-      const lines = base.lines.filter((l) => l.productId !== product.id);
+      // `product` is a catalogue product ({ id }) or a cart line ({ productId }) from the cart page.
+      const id = product.id ?? product.productId;
+      const lines = base.lines.filter((l) => l.productId !== id);
       if (quantity > 0) {
-        const line = { productId: product.id, name: product.name, price: product.price, unit: product.unit, quantity };
-        const idx = base.lines.findIndex((l) => l.productId === product.id);
+        const line = { productId: id, name: product.name, price: product.price, unit: product.unit, imageUrl: product.imageUrl, quantity };
+        const idx = base.lines.findIndex((l) => l.productId === id);
         if (idx === -1) lines.push(line);
         else lines.splice(idx, 0, line);
       }

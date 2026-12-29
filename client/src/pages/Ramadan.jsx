@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useCart } from '../cart.jsx';
+import ProductImage from '../components/ProductImage.jsx';
 import QtyStepper from '../components/QtyStepper.jsx';
 import CartBar from '../components/CartBar.jsx';
 import { ErrorBox, Loading, Money } from '../components/ui.jsx';
@@ -34,7 +35,8 @@ export default function Ramadan() {
       <ul className="space-y-3">
         {products.map((p) => (
           <li key={p.id} className="card flex items-center gap-3">
-            <div className="flex-1">
+            <ProductImage url={p.imageUrl} size={56} />
+            <div className="min-w-0 flex-1">
               <p className="text-lg font-bold">{p.name}</p>
               <p className="text-slate-600">
                 {t.ramadan.estimateLabel}: <Money value={p.price} /> {p.unit === 'kg' && `/ ${t.shop.perKg}`}

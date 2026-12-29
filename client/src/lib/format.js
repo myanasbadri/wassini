@@ -28,5 +28,7 @@ export const formatDateTime = (d) => (d ? dateTimeFmt.format(new Date(d)) : '');
 /** Minutes since a date, for "late" badges. */
 export const minutesSince = (d) => Math.floor((Date.now() - new Date(d).getTime()) / 60000);
 
-export const mapsUrl = (address) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+/** Google Maps link: the exact GPS point when the customer shared it, else a search for the address. */
+export const mapsUrl = (address, location) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location ? `${location.lat},${location.lng}` : address)}`;
 export const telUrl = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;

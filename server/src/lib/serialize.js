@@ -17,7 +17,13 @@ export function orderForStaff(order, role) {
     type: order.type,
     status: order.status,
     customer: showContact
-      ? { name: order.customer.name, phone: order.customer.phone, address: order.customer.address, note: order.customer.note }
+      ? {
+          name: order.customer.name,
+          phone: order.customer.phone,
+          address: order.customer.address,
+          note: order.customer.note,
+          location: order.customer.location?.lat != null ? { lat: order.customer.location.lat, lng: order.customer.location.lng } : null,
+        }
       : { name: order.customer.name, note: order.customer.note },
     shop: shopInfo(order.shopId),
     livreur: person(order.livreurId),
