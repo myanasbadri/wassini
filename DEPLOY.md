@@ -68,6 +68,8 @@ Without these three variables the app still works, but shops can only paste an i
 
 ## 4. Cloudflare Pages (website)
 
+> **Live setup today:** the website runs on Render instead, as the static site `wassini` in `render.yaml` (free, deployed by the same Blueprint), at `https://wassini.onrender.com`. Its `VITE_*` values are in `render.yaml`; `CLIENT_URL` on the API and the Google origin point to that address. The Cloudflare steps below stay valid if you move the site later (then update `CLIENT_URL` and the Google origin).
+
 1. Go to <https://dash.cloudflare.com> → **Workers & Pages → Create → Pages → Connect to Git** → pick the repository.
 2. Build settings:
 
