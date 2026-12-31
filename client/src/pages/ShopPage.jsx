@@ -43,7 +43,7 @@ export default function ShopPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
-  const { cart, quantityOf, setQuantity } = useCart();
+  const { cart, quantityOf, setQuantity, addWithOptions } = useCart();
   const closeSheet = useCallback(() => setSelected(null), []);
 
   const load = useCallback(() => {
@@ -68,9 +68,16 @@ export default function ShopPage() {
   const inThisCart = cart.type === 'shop' && cart.shopId === shop.id;
   const inCart = (p) => (inThisCart ? quantityOf(p.id) : 0);
 
+  // Another shop's cart is replaced only after the client agrees.
+  const okToSwitch = (q) => !(q > 0 && !inThisCart && cart.lines.length > 0 && !window.confirm(t.shop.switchShop));
   const save = (product, q) => {
-    if (q > 0 && !inThisCart && cart.lines.length > 0 && !window.confirm(t.shop.switchShop)) return;
+    if (!okToSwitch(q)) return;
     setQuantity(target, product, q);
+    setSelected(null);
+  };
+  const add = (product, q, options) => {
+    if (!okToSwitch(q)) return;
+    addWithOptions(target, product, q, options);
     setSelected(null);
   };
 
@@ -122,6 +129,7 @@ export default function ShopPage() {
           shopOpen={shop.isOpen}
           inCart={inCart(selected)}
           onSave={(q) => save(selected, q)}
+          onAdd={(q, options) => add(selected, q, options)}
           onClose={closeSheet}
           Icon={Icon}
         />

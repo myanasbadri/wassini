@@ -17,7 +17,14 @@ export const createOrderSchema = z
     type: z.enum(['shop', 'ramadan', 'errand']).default('shop'),
     shopId: objectId.optional(),
     items: z
-      .array(z.object({ productId: objectId, quantity: z.number().positive().max(100) }))
+      .array(
+        z.object({
+          productId: objectId,
+          quantity: z.number().positive().max(100),
+          // Chosen options: one choice per "choose one" group.
+          options: z.array(z.object({ groupId: objectId, choiceId: objectId }).strict()).max(5).default([]),
+        }),
+      )
       .max(MAX_LINES)
       .default([]),
     // Errand only: the special request in the client's words.
@@ -38,21 +45,55 @@ function validQuantity(unit, q) {
   return Number.isInteger(q) && q <= 50;
 }
 
+/**
+ * The chosen options of a line, checked against the product: known group and choice, at most one choice
+ * per group, every required group answered. Returns them copied by name, and the extra price per unit.
+ */
+function resolveOptions(product, selections) {
+  const groups = product.optionGroups ?? [];
+  const chosen = new Map();
+  for (const { groupId, choiceId } of selections) {
+    const group = groups.find((g) => String(g._id) === groupId);
+    const choice = group?.choices.find((c) => String(c._id) === choiceId);
+    if (!choice || chosen.has(groupId)) throw badRequest('invalid_options');
+    chosen.set(groupId, { group, choice });
+  }
+  if (groups.some((g) => g.required && !chosen.has(String(g._id)))) throw badRequest('invalid_options');
+  // Same order as on the product, so the receipt reads the same way every time.
+  const options = groups
+    .filter((g) => chosen.has(String(g._id)))
+    .map((g) => {
+      const { choice } = chosen.get(String(g._id));
+      return { group: g.name, choice: choice.name, extra: choice.extra };
+    });
+  return { options, extra: options.reduce((sum, o) => sum + o.extra, 0) };
+}
+
+const lineKey = ({ productId, options }) =>
+  `${productId}|${options.map((o) => `${o.groupId}:${o.choiceId}`).sort().join(',')}`;
+
 /** Price every line from the database. Never trust prices sent by the client. */
 async function priceItems(shopId, lines) {
-  // Merge duplicate lines of the same product.
+  // Merge duplicate lines: same product with the same options.
   const merged = new Map();
-  for (const { productId, quantity } of lines) merged.set(productId, (merged.get(productId) ?? 0) + quantity);
+  for (const line of lines) {
+    const key = lineKey(line);
+    const prev = merged.get(key);
+    merged.set(key, { ...line, quantity: (prev?.quantity ?? 0) + line.quantity });
+  }
 
-  const products = await Product.find({ _id: { $in: [...merged.keys()] }, shopId });
-  if (products.length !== merged.size) throw badRequest('unknown_product');
+  const ids = [...new Set([...merged.values()].map((l) => l.productId))];
+  const products = await Product.find({ _id: { $in: ids }, shopId });
+  if (products.length !== ids.length) throw badRequest('unknown_product');
+  const byId = new Map(products.map((p) => [p._id.toString(), p]));
 
   const items = [];
-  for (const p of products) {
+  for (const { productId, quantity, options: selections } of merged.values()) {
+    const p = byId.get(productId);
     if (!p.isAvailable) throw conflict('product_unavailable');
-    const quantity = merged.get(p._id.toString());
     if (!validQuantity(p.unit, quantity)) throw badRequest('invalid_quantity');
-    items.push({ productId: p._id, name: p.name, unitPrice: p.price, unit: p.unit, quantity });
+    const { options, extra } = resolveOptions(p, selections);
+    items.push({ productId: p._id, name: p.name, unitPrice: p.price + extra, unit: p.unit, quantity, options });
   }
   const itemsTotal = items.reduce((sum, i) => sum + Math.round(i.unitPrice * i.quantity), 0);
   return { items, itemsTotal };

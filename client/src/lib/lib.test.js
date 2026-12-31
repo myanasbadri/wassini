@@ -136,3 +136,34 @@ describe('promoDiscount (same rule as the server)', () => {
     expect(promoDiscount(null, { itemsTotal: 5000, deliveryFee: 3000 })).toBe(0);
   });
 });
+
+describe('product options', async () => {
+  const { lineKey } = await import('../cart.jsx');
+  const { optionsText } = await import('./format.js');
+  const { groupsFromForm, groupsToForm } = await import('../components/OptionGroupsField.jsx');
+
+  it('one cart line per product and choice of options, whatever the order', () => {
+    expect(lineKey('p1')).toBe('p1');
+    expect(lineKey('p1', [])).toBe('p1');
+    const a = lineKey('p1', [{ groupId: 'g1', choiceId: 'c1' }, { groupId: 'g2', choiceId: 'c3' }]);
+    const b = lineKey('p1', [{ groupId: 'g2', choiceId: 'c3' }, { groupId: 'g1', choiceId: 'c1' }]);
+    expect(a).toBe(b);
+    expect(lineKey('p1', [{ groupId: 'g1', choiceId: 'c2' }])).not.toBe(a);
+  });
+
+  it('writes the chosen options on one line', () => {
+    expect(optionsText([{ choice: 'Kebab' }, { choice: 'Harissa' }])).toBe('Kebab، Harissa');
+    expect(optionsText(undefined)).toBe('');
+  });
+
+  it('the product form turns typed dinars into millimes and keeps ids', () => {
+    const form = groupsToForm([{ id: 'g1', name: 'Type', required: true, choices: [{ id: 'c1', name: 'Thon', extra: 0 }, { id: 'c2', name: 'Kebab', extra: 1500 }] }]);
+    expect(form[0].choices[1].extra).toBe('1,5');
+    form[0].choices.push({ name: 'Escalope', extra: '0,5' });
+    expect(groupsFromForm(form)).toEqual([
+      { id: 'g1', name: 'Type', required: true, choices: [{ id: 'c1', name: 'Thon', extra: 0 }, { id: 'c2', name: 'Kebab', extra: 1500 }, { name: 'Escalope', extra: 500 }] },
+    ]);
+    expect(groupsFromForm([{ name: 'Type', required: true, choices: [{ name: 'Thon', extra: '' }, { name: '', extra: '' }] }])).toBeNull();
+    expect(groupsFromForm([{ name: 'Type', required: true, choices: [{ name: 'Thon', extra: 'abc' }, { name: 'Kebab', extra: '' }] }])).toBeNull();
+  });
+});

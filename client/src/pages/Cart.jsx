@@ -12,6 +12,7 @@ import LocationPicker from '../components/LocationPicker.jsx';
 import { Money, Totals } from '../components/ui.jsx';
 import { promoDiscount } from '../lib/promo.js';
 import { formatMillimes } from '../lib/money.js';
+import { optionsText } from '../lib/format.js';
 import { t } from '../text.js';
 
 // Default delivery time for Ramadan: in 2 hours, rounded to the quarter.
@@ -93,7 +94,13 @@ export default function Cart() {
         type: cart.type,
         ...(isRamadan && { requestedFor: new Date(requestedFor).toISOString() }),
         ...(cart.type === 'shop' && { shopId: cart.shopId }),
-        ...(isErrand ? { request: cart.request } : { items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })) }),
+        ...(isErrand ? { request: cart.request } : {
+              items: cart.lines.map((l) => ({
+                productId: l.productId,
+                quantity: l.quantity,
+                options: (l.options ?? []).map((o) => ({ groupId: o.groupId, choiceId: o.choiceId })),
+              })),
+            }),
         customer: { ...customer, ...(gps && { location: gps }) },
         ...(promo && { promoCode: promo.code }),
       };
@@ -144,12 +151,13 @@ export default function Cart() {
       ) : (
       <ul className="c-card flex flex-col divide-y divide-(--line) py-(--space-4) shadow-(--shadow-soft)">
         {cart.lines.map((l) => (
-          <li key={l.productId} className="flex items-center gap-(--space-12) py-(--space-12)">
+          <li key={l.key ?? l.productId} className="flex items-center gap-(--space-12) py-(--space-12)">
             <span className="block size-14 shrink-0 overflow-hidden rounded-(--radius-control)">
               <Photo url={l.imageUrl} width={56} height={56} />
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
               <p className="type-heading">{l.name}</p>
+              {l.options?.length > 0 && <p className="type-caption text-(--muted)">{optionsText(l.options)}</p>}
               <Money value={Math.round(l.price * l.quantity)} className="type-label text-(--brand)" />
             </div>
             <MiniStepper unit={l.unit} value={l.quantity} onChange={(q) => setQuantity(target, l, q)} />

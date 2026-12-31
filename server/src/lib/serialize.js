@@ -7,8 +7,9 @@ const id = (v) => (v ? String(v._id ?? v) : null);
 const person = (u) => (u && u.name !== undefined ? { name: u.name, phone: u.phone } : null);
 const shopInfo = (s) => (s && s.name !== undefined ? { id: id(s), name: s.name, phone: s.phone, address: s.address } : null);
 
+const itemOptions = (i) => (i.options ?? []).map((o) => ({ group: o.group, choice: o.choice, extra: o.extra }));
 const items = (order) =>
-  order.items.map((i) => ({ productId: id(i.productId), name: i.name, unitPrice: i.unitPrice, unit: i.unit, quantity: i.quantity }));
+  order.items.map((i) => ({ productId: id(i.productId), name: i.name, unitPrice: i.unitPrice, unit: i.unit, quantity: i.quantity, options: itemOptions(i) }));
 
 /** Order as seen by staff. Shops do not see the customer's phone or address. */
 export function orderForStaff(order, role) {
@@ -57,7 +58,7 @@ export function orderForTracking(order, { shop, livreur, settings, etaMinutes = 
     requestedFor: order.requestedFor,
     isLate: Boolean(order.lateAt) && order.status === 'pending',
     statusHistory: order.statusHistory.map((h) => ({ status: h.status, at: h.at, reason: h.reason })),
-    items: order.items.map((i) => ({ name: i.name, unitPrice: i.unitPrice, unit: i.unit, quantity: i.quantity })),
+    items: order.items.map((i) => ({ name: i.name, unitPrice: i.unitPrice, unit: i.unit, quantity: i.quantity, options: itemOptions(i) })),
     itemsTotal: order.itemsTotal,
     estimatedItemsTotal: order.estimatedItemsTotal,
     deliveryFee: order.deliveryFee,
@@ -87,6 +88,12 @@ export const publicProduct = (p) => ({
   unit: p.unit,
   imageUrl: p.imageUrl,
   isAvailable: p.isAvailable,
+  optionGroups: (p.optionGroups ?? []).map((g) => ({
+    id: id(g),
+    name: g.name,
+    required: g.required,
+    choices: g.choices.map((c) => ({ id: id(c), name: c.name, extra: c.extra })),
+  })),
 });
 export const publicSettings = (s) => ({
   deliveryFees: { shop: s.deliveryFees.shop, ramadan: s.deliveryFees.ramadan, errand: s.deliveryFees.errand ?? 0 },

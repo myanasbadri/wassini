@@ -200,6 +200,12 @@ export const t = {
     shopOpen: 'محلول',
     shopClosed: 'مسكّر',
     sheet: {
+      required: 'لازم',
+      optional: 'كيما تحبّ',
+      chooseOne: 'اختار واحد',
+      choose: 'اختار {group}',
+      moreChoices: 'شوف {n} أخرين',
+      added: 'تزاد للسلّة',
       close: 'سكّر',
       total: 'المجموع',
       addToCart: 'زيد للسلّة',
@@ -363,6 +369,20 @@ export const t = {
     add: 'زيد منتوج',
     edit: 'بدّل',
     invalidPrice: 'السوم موش صحيح',
+    options: {
+      title: 'الاختيارات (كيما النوع)',
+      hint: 'الحريف يختار واحد من كل مجموعة. الزيادة تتزاد على سوم المنتوج (فرّغها كان ما فماش زيادة).',
+      groupName: 'اسم المجموعة',
+      groupPlaceholder: 'النوع',
+      required: 'لازم يختار',
+      choiceName: 'الاختيار',
+      extra: 'زيادة د.ت',
+      addChoice: '+ زيد اختيار',
+      removeChoice: 'نحّي الاختيار',
+      addGroup: '+ زيد مجموعة اختيارات',
+      removeGroup: 'نحّي المجموعة',
+      invalid: 'كل مجموعة لازمها اسم وزوز اختيارات على الأقل بأساميهم، والزيادة سوم صحيح.',
+    },
   },
 
   admin: {

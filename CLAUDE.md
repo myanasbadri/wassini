@@ -35,6 +35,7 @@ Local motorcycle delivery app (Tunisia). Full spec: `PROMPT.md`. Deployment: `DE
 - Sockets are only a signal; clients refetch from the API (also on reconnect). Order rooms get no IDs.
 - Ramadan catalogue = the shop with category `ramadan`; Ramadan orders have `shopId: null` and `priceStatus`.
 - Order types: `shop`, `ramadan`, `errand` (free-text special request). Ramadan and errand are `PRICED_LATER`: the driver enters the price, the client approves before `preparing`.
+- Product options (`optionGroups`, "choose one" only): priced and checked in `orderService.js`, copied by name into `items[].options`. Choice ids stay the same when a shop edits a group (the form sends them back), because carts on phones refer to them. Cart lines are keyed by product + options (`lineKey` in `cart.jsx`).
 - Promo codes (`lib/promo.js`): checked at checkout AND again in `createOrder`; `total = itemsTotal + deliveryFee - discount`. Blocked numbers and the first-order check compare the last 8 digits (`lib/phone.js`).
 - A shop takes orders when `isOpenNow` (`lib/hours.js`): manual switch AND optional opening hours, Tunisian time.
 - Never log tokens, phones, addresses. One error handler, no stack traces in production.

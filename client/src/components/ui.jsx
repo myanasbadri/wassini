@@ -1,7 +1,7 @@
 import { t } from '../text.js';
 import { errorText } from '../lib/errors.js';
 import { formatMillimes } from '../lib/money.js';
-import { formatQty } from '../lib/format.js';
+import { formatQty, optionsText } from '../lib/format.js';
 
 export const Loading = () => <p className="p-6 text-center text-slate-500">{t.loading}</p>;
 
@@ -49,6 +49,7 @@ export function ItemsList({ items }) {
         <li key={idx} className="flex items-center justify-between gap-3 py-2">
           <span>
             {i.name} <span className="text-slate-500">{formatQty(i.quantity, i.unit)}</span>
+            {i.options?.length > 0 && <span className="block text-sm font-semibold text-slate-700">{optionsText(i.options)}</span>}
           </span>
           <Money value={Math.round(i.unitPrice * i.quantity)} />
         </li>

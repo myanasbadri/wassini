@@ -1,6 +1,6 @@
 import { t } from '../text.js';
 import { formatMillimes, lineTotal } from './money.js';
-import { formatQty, mapsUrl } from './format.js';
+import { formatQty, mapsUrl, optionsText } from './format.js';
 
 const waUrl = (number, text) => `https://wa.me/${String(number).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 
@@ -10,7 +10,7 @@ export function orderWhatsappUrl(number, { shopName, lines, customer, deliveryFe
   const text = [
     t.whatsapp.orderIntro,
     ...(shopName ? [`${t.whatsapp.shop} ${shopName}`] : []),
-    ...lines.map((l) => `- ${l.name} ${formatQty(l.quantity, l.unit)}`),
+    ...lines.map((l) => `- ${l.name}${l.options?.length ? ` (${optionsText(l.options)})` : ''} ${formatQty(l.quantity, l.unit)}`),
     ...(request ? [`${t.whatsapp.errand} ${request}`] : []),
     ...(promoCode ? [`${t.whatsapp.promo} ${promoCode}`] : []),
     `${t.whatsapp.total} ${formatMillimes(itemsTotal + (deliveryFee ?? 0))}`,

@@ -5,9 +5,10 @@ import { t } from '../text.js';
 import { ErrorBox, Loading, Money, Toggle } from './ui.jsx';
 import ProductImage from './ProductImage.jsx';
 import { uploadProductPhoto } from '../lib/upload.js';
+import OptionGroupsField, { groupsFromForm, groupsToForm } from './OptionGroupsField.jsx';
 
 /** Product list with price edit and availability switch. Used by shops and admins. */
-export default function ProductManager({ listUrl, createUrl, patchUrl }) {
+export default function ProductManager({ listUrl, createUrl, patchUrl, withOptions = true }) {
   const [products, setProducts] = useState(null);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -46,12 +47,13 @@ export default function ProductManager({ listUrl, createUrl, patchUrl }) {
   return (
     <div className="space-y-3">
       <ErrorBox error={error} />
-      <ProductForm onSubmit={create} submitLabel={t.products.add} />
+      <ProductForm onSubmit={create} submitLabel={t.products.add} withOptions={withOptions} />
       {products.map((p) =>
         editing === p.id ? (
           <ProductForm
             key={p.id}
             initial={p}
+            withOptions={withOptions}
             submitLabel={t.save}
             onCancel={() => setEditing(null)}
             onSubmit={async (body) => (await patch(p.id, body)) && setEditing(null)}
@@ -64,6 +66,9 @@ export default function ProductManager({ listUrl, createUrl, patchUrl }) {
               <p>
                 <Money value={p.price} /> / {t.units[p.unit]}
               </p>
+              {p.optionGroups?.length > 0 && (
+                <p className="text-sm text-slate-500">{p.optionGroups.map((g) => g.name).join('، ')}</p>
+              )}
             </div>
             <div className="flex gap-2">
               <Toggle
@@ -83,7 +88,7 @@ export default function ProductManager({ listUrl, createUrl, patchUrl }) {
   );
 }
 
-function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
+function ProductForm({ initial, onSubmit, onCancel, submitLabel, withOptions }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [price, setPrice] = useState(initial ? millimesToInput(initial.price) : '');
   const [unit, setUnit] = useState(initial?.unit ?? 'piece');
@@ -91,6 +96,8 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
   const [open, setOpen] = useState(Boolean(initial));
   const [invalid, setInvalid] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [groups, setGroups] = useState(() => groupsToForm(initial?.optionGroups));
+  const [groupsInvalid, setGroupsInvalid] = useState(false);
 
   if (!open) {
     return (
@@ -106,11 +113,15 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
     if (millimes === null || !name.trim()) return setInvalid(true);
     setInvalid(false);
     if (!imageUrl.trim()) return setPhotoError(t.products.photoRequired);
-    const ok = await onSubmit({ name: name.trim(), price: millimes, unit, imageUrl: imageUrl.trim() });
+    const optionGroups = groupsFromForm(groups);
+    setGroupsInvalid(optionGroups === null);
+    if (optionGroups === null) return;
+    const ok = await onSubmit({ name: name.trim(), price: millimes, unit, imageUrl: imageUrl.trim(), ...(withOptions && { optionGroups }) });
     if (ok && !initial) {
       setName('');
       setPrice('');
       setImageUrl('');
+      setGroups([]);
       setOpen(false);
     }
   };
@@ -135,6 +146,7 @@ function ProductForm({ initial, onSubmit, onCancel, submitLabel }) {
         </div>
       </div>
       <PhotoField imageUrl={imageUrl} setImageUrl={setImageUrl} error={photoError} setError={setPhotoError} />
+      {withOptions && <OptionGroupsField groups={groups} setGroups={setGroups} invalid={groupsInvalid} />}
       {invalid && <p className="text-red-700">{t.products.invalidPrice}</p>}
       <div className="flex gap-2">
         <button className="btn-primary flex-1">{submitLabel}</button>

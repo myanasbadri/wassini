@@ -5,7 +5,7 @@ import { api } from '../lib/api.js';
 import { useLiveRefetch } from '../lib/socket.js';
 import { getCachedSettings, getRecentOrders } from '../lib/storage.js';
 import { trackWhatsappUrl } from '../lib/whatsapp.js';
-import { formatDateTime, formatQty, telUrl } from '../lib/format.js';
+import { formatDateTime, formatQty, optionsText, telUrl } from '../lib/format.js';
 import StatusTimeline from '../components/StatusTimeline.jsx';
 import RouteLine from '../components/client/RouteLine.jsx';
 import { ErrorBox, Loading, Money } from '../components/ui.jsx';
@@ -221,6 +221,7 @@ export default function Track() {
               <li key={idx} className="flex items-center gap-(--space-12)">
                 <span className="min-w-0 flex-1">
                   {i.name}، {formatQty(i.quantity, i.unit)}
+                  {i.options?.length > 0 && <span className="block type-caption text-(--muted)">{optionsText(i.options)}</span>}
                 </span>
                 <Money value={Math.round(i.unitPrice * i.quantity)} />
               </li>

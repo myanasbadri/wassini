@@ -19,7 +19,8 @@ Source: Figma file `dFkfIk6uwYpKGtP1oalpFG`
 > - **Shop page:** a cover photo with a round back button, then an info panel overlapping it, then products in a 2-column grid (3 from 640px). Each product card is a square photo with a panel overlapping it, and a pill on the panel's top edge: «زيد», `×qty` when in the cart, or «ما ثماش». Tapping a card opens the sheet.
 > - **Bottom nav** (on home, my orders and the shop page): الرئيسية, كومونداتي, a raised round cart button with a sun count badge, توصيلة (starts an errand), حسابي.
 > - **Cart:** round back button, white cards (lines, your info, promo + totals), and a sticky white bottom bar with the total and «أكّد الطلب».
-> - Not copied from the screenshots: ratings (out of scope), favorites, product options, the location line.
+> - **Product options** in the sheet: one bordered card per group with its name, «اختار واحد», a «لازم» (danger tint) or «كيما تحبّ» (mist) tag, radio rows with `+price`, and «شوف n أخرين» after 4 choices. Until every required group is answered the button is disabled and reads «اختار {group}». With options the sheet always adds (the same options add to their line); the cart shows the choices under the name.
+> - Not copied from the screenshots: ratings (out of scope), favorites, the location line.
 
 This file replaces further Figma calls. These values only apply to the restyled client pages: the home page (`/`) and the order tracking page (`/track/:token`). Driver, shop and admin screens keep their old look.
 

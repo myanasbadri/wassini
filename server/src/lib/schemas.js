@@ -45,6 +45,19 @@ export const shopSchema = z
   })
   .strict();
 
+// Ids are sent back when a group is edited, so the choices keep their ids (carts on phones refer to them).
+const withId = ({ id, ...rest }) => (id ? { _id: id, ...rest } : rest);
+const optionChoiceSchema = z.object({ id: objectId.optional(), name: text(40).min(1), extra: millimes }).strict();
+export const optionGroupSchema = z
+  .object({
+    id: objectId.optional(),
+    name: text(40).min(1),
+    required: z.boolean().default(false),
+    choices: z.array(optionChoiceSchema).min(2).max(12),
+  })
+  .strict()
+  .transform((g) => withId({ ...g, choices: g.choices.map(withId) }));
+
 export const productSchema = z
   .object({
     name: text(80).min(1),
@@ -52,6 +65,7 @@ export const productSchema = z
     unit: z.enum(UNITS).default('piece'),
     imageUrl,
     isAvailable: z.boolean().default(true),
+    optionGroups: z.array(optionGroupSchema).max(5).default([]),
   })
   .strict();
 

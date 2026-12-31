@@ -51,9 +51,25 @@ export function trackRouter() {
     const ids = order.items.map((i) => i.productId).filter(Boolean);
     const products = await Product.find({ _id: { $in: ids }, shopId: shop._id, isAvailable: true });
     const byId = new Map(products.map((p) => [String(p._id), p]));
-    const lines = order.items
-      .filter((i) => byId.has(String(i.productId)))
-      .map((i) => ({ product: publicProduct(byId.get(String(i.productId))), quantity: i.quantity }));
+    // Options were copied by name: find them again on the product as it is now. A line whose options
+    // no longer exist, or that now needs a choice it never had, counts as missing.
+    const optionsNow = (product, item) => {
+      const options = [];
+      for (const o of item.options ?? []) {
+        const group = product.optionGroups.find((g) => g.name === o.group);
+        const choice = group?.choices.find((c) => c.name === o.choice);
+        if (!choice) return null;
+        options.push({ groupId: String(group._id), choiceId: String(choice._id), group: group.name, choice: choice.name, extra: choice.extra });
+      }
+      const missingRequired = product.optionGroups.some((g) => g.required && !options.some((o) => o.groupId === String(g._id)));
+      return missingRequired ? null : options;
+    };
+    const lines = [];
+    for (const i of order.items) {
+      const product = byId.get(String(i.productId));
+      const options = product && optionsNow(product, i);
+      if (options) lines.push({ product: publicProduct(product), quantity: i.quantity, options });
+    }
     res.json({
       shop: { id: String(shop._id), name: shop.name, isOpen: isOpenNow(shop) },
       lines,

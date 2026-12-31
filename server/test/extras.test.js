@@ -150,7 +150,7 @@ describe('reorder', () => {
 
     const res = await request(app).get(`/api/track/${o.trackingToken}/reorder`);
     expect(res.body).toMatchObject({ shop: { id: String(shop._id), isOpen: true }, missing: 1 });
-    expect(res.body.lines).toEqual([{ product: expect.objectContaining({ id: String(p1._id), price: 1700 }), quantity: 2 }]);
+    expect(res.body.lines).toEqual([{ product: expect.objectContaining({ id: String(p1._id), price: 1700 }), quantity: 2, options: [] }]);
   });
 });
 

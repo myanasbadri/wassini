@@ -138,6 +138,7 @@ function Shops() {
           listUrl={`/api/admin/shops/${productsOf.id}/products`}
           createUrl={`/api/admin/shops/${productsOf.id}/products`}
           patchUrl={(id) => `/api/admin/products/${id}`}
+          withOptions={productsOf.category !== 'ramadan'}
         />
       </section>
     );

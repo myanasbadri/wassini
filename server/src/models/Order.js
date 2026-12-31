@@ -3,6 +3,12 @@ import { ORDER_STATUSES, ORDER_TYPES, ROLES, UNITS, CANCEL_REASONS, SYSTEM_CANCE
 
 const { ObjectId } = mongoose.Schema.Types;
 
+// Chosen option, copied by name and price like the product itself.
+const itemOptionSchema = new mongoose.Schema(
+  { group: { type: String, required: true }, choice: { type: String, required: true }, extra: millimes({ default: 0 }) },
+  { _id: false },
+);
+
 const itemSchema = new mongoose.Schema(
   {
     productId: { type: ObjectId, ref: 'Product' },
@@ -10,6 +16,8 @@ const itemSchema = new mongoose.Schema(
     unitPrice: millimes({ required: true }),
     unit: { type: String, enum: UNITS, required: true },
     quantity: { type: Number, required: true, min: 0 },
+    // unitPrice already includes the extras of these options.
+    options: { type: [itemOptionSchema], default: [] },
   },
   { _id: false },
 );

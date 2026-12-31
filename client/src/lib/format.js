@@ -9,6 +9,9 @@ export function formatQty(quantity, unit) {
   return `× ${quantity}`;
 }
 
+/** Chosen options in one line: "Kebab، Harissa". */
+export const optionsText = (options) => (options ?? []).map((o) => o.choice).join('، ');
+
 export const qtyStep = (unit) => (unit === 'kg' ? 0.25 : 1);
 export const maxQty = (unit) => (unit === 'kg' ? 30 : 50);
 

@@ -149,6 +149,7 @@ Added after launch planning. Keep each one small.
 - **Opening hours:** optional `hours { open, close }` ("HH:MM", Tunisian time, may pass midnight). With hours set, the shop is open only inside them; the manual switch can still close it (holiday). Orders are refused outside the hours.
 - **New order alert and ticket:** the shop screen beeps and vibrates when a new order arrives (after one tap to allow sound), and each order has a print button for a simple ticket.
 - Out of stock in one tap already exists (the available switch on each product).
+- **Product options:** up to 5 "choose one" groups per product (e.g. النوع: Thon, Kebab +1,5 DT), each required or optional, 2 to 12 choices with an extra price (0 allowed). Not for the Ramadan catalogue. The client picks in the product sheet; the server checks the choices (known, one per group, every required group answered) and prices them: `unitPrice = price + extras`. The order line copies `options [{ group, choice, extra }]` by name. The same product with other options is another line. Reorder finds the options again by name, or skips the line.
 
 **Drivers**
 - **Earnings:** today's and the last 7 days' delivered orders, cash collected and delivery fees earned.
