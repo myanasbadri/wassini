@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { ChevronRight, Banknote, Bike } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useCart } from '../cart.jsx';
 import { addRecentOrder, cacheSettings, getCachedSettings, getCustomer, saveCustomer } from '../lib/storage.js';
 import { orderWhatsappUrl } from '../lib/whatsapp.js';
 import { errorText } from '../lib/errors.js';
-import QtyStepper from '../components/QtyStepper.jsx';
+import MiniStepper from '../components/client/MiniStepper.jsx';
+import Photo from '../components/client/Photo.jsx';
 import LocationPicker from '../components/LocationPicker.jsx';
-import ProductImage from '../components/ProductImage.jsx';
 import { Money, Totals } from '../components/ui.jsx';
 import { promoDiscount } from '../lib/promo.js';
 import { formatMillimes } from '../lib/money.js';
@@ -50,12 +51,15 @@ export default function Cart() {
 
   if (isEmpty) {
     return (
-      <div className="card space-y-3 text-center">
-        <p className="text-lg">{t.cart.empty}</p>
-        <Link to="/" className="btn-primary">
+      <main className="mx-auto flex max-w-[640px] flex-col items-center gap-(--space-16) px-(--space-20) py-(--space-32) text-center">
+        <span className="flex size-20 items-center justify-center rounded-full bg-(--tint) text-(--brand)">
+          <Bike size={36} strokeWidth={1.75} aria-hidden />
+        </span>
+        <p className="type-title">{t.cart.empty}</p>
+        <Link to="/" className="c-btn focus-ring">
           {t.cart.backToShops}
         </Link>
-      </div>
+      </main>
     );
   }
 
@@ -107,18 +111,27 @@ export default function Cart() {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5">
-      <h1 className="text-2xl font-bold">
-        {isErrand ? t.cart.errandTitle : t.cart.title}
-        {!isErrand && <span className="text-lg font-normal text-slate-500"> · {cart.shopName}</span>}
-      </h1>
+    <form onSubmit={submit} className="mx-auto flex max-w-[640px] flex-col gap-(--space-16) px-(--space-20) pt-(--space-20)">
+      <header className="flex items-center gap-(--space-12)">
+        <Link
+          to={cart.type === 'shop' && cart.shopId ? `/shops/${cart.shopId}` : '/'}
+          aria-label={t.back}
+          className="focus-ring flex size-11 shrink-0 items-center justify-center rounded-full bg-(--surface) text-(--ink) shadow-(--shadow-soft)"
+        >
+          <ChevronRight size={22} strokeWidth={2} aria-hidden />
+        </Link>
+        <div className="flex min-w-0 flex-col">
+          <h1 className="type-title">{isErrand ? t.cart.errandTitle : t.cart.title}</h1>
+          {!isErrand && <p className="type-caption truncate text-(--muted)">{cart.shopName}</p>}
+        </div>
+      </header>
 
       {isErrand ? (
-        <section className="card space-y-3">
-          <label className="label" htmlFor="request">{t.cart.errandLabel}</label>
+        <section className="c-card flex flex-col gap-(--space-12) shadow-(--shadow-soft)">
+          <label className="c-label" htmlFor="request">{t.cart.errandLabel}</label>
           <textarea
             id="request"
-            className="input min-h-32 py-2"
+            className="c-input min-h-32"
             required
             minLength={5}
             maxLength={500}
@@ -126,72 +139,76 @@ export default function Cart() {
             value={cart.request}
             onChange={(e) => setRequest(e.target.value)}
           />
-          <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{t.cart.errandNote}</p>
+          <p className="type-caption rounded-(--radius-control) bg-(--tint) p-(--space-12)">{t.cart.errandNote}</p>
         </section>
       ) : (
-      <ul className="card space-y-3">
+      <ul className="c-card flex flex-col divide-y divide-(--line) py-(--space-4) shadow-(--shadow-soft)">
         {cart.lines.map((l) => (
-          <li key={l.productId} className="flex flex-wrap items-center gap-3">
-            <ProductImage url={l.imageUrl} size={56} />
-            <div className="flex-1">
-              <p className="font-bold">{l.name}</p>
-              <Money value={Math.round(l.price * l.quantity)} className="text-slate-600" />
+          <li key={l.productId} className="flex items-center gap-(--space-12) py-(--space-12)">
+            <span className="block size-14 shrink-0 overflow-hidden rounded-(--radius-control)">
+              <Photo url={l.imageUrl} width={56} height={56} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <p className="type-heading">{l.name}</p>
+              <Money value={Math.round(l.price * l.quantity)} className="type-label text-(--brand)" />
             </div>
-            <QtyStepper unit={l.unit} value={l.quantity} onChange={(q) => setQuantity(target, l, q)} />
+            <MiniStepper unit={l.unit} value={l.quantity} onChange={(q) => setQuantity(target, l, q)} />
           </li>
         ))}
       </ul>
       )}
 
-      <section className="card space-y-3">
-        <h2 className="text-lg font-bold">{t.cart.yourInfo}</h2>
-        <p className="text-sm text-slate-500">{t.cart.guestNote}</p>
+      <section className="c-card flex flex-col gap-(--space-16) shadow-(--shadow-soft)">
         <div>
-          <label className="label" htmlFor="name">{t.cart.name}</label>
-          <input id="name" className="input" autoComplete="name" required minLength={2} maxLength={60} {...field('name')} />
+          <h2 className="type-heading">{t.cart.yourInfo}</h2>
+          <p className="type-caption text-(--muted)">{t.cart.guestNote}</p>
         </div>
         <div>
-          <label className="label" htmlFor="phone">{t.cart.phone}</label>
-          <input id="phone" className="input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" required placeholder="22 123 456" {...field('phone')} />
+          <label className="c-label" htmlFor="name">{t.cart.name}</label>
+          <input id="name" className="c-input" autoComplete="name" required minLength={2} maxLength={60} {...field('name')} />
+        </div>
+        <div>
+          <label className="c-label" htmlFor="phone">{t.cart.phone}</label>
+          <input id="phone" className="c-input" type="tel" inputMode="tel" dir="ltr" autoComplete="tel" required placeholder="22 123 456" {...field('phone')} />
         </div>
         <LocationPicker value={location} onChange={setLocation} />
         <div>
-          <label className="label" htmlFor="address">{t.cart.address}</label>
-          <textarea id="address" className="input min-h-24 py-2" required minLength={5} maxLength={200} placeholder={t.cart.addressHint} {...field('address')} />
+          <label className="c-label" htmlFor="address">{t.cart.address}</label>
+          <textarea id="address" className="c-input min-h-24" required minLength={5} maxLength={200} placeholder={t.cart.addressHint} {...field('address')} />
         </div>
         <div>
-          <label className="label" htmlFor="note">{t.cart.note}</label>
-          <textarea id="note" className="input min-h-16 py-2" maxLength={300} {...field('note')} />
+          <label className="c-label" htmlFor="note">{t.cart.note}</label>
+          <textarea id="note" className="c-input min-h-16" maxLength={300} {...field('note')} />
         </div>
         {isRamadan && (
           <div>
-            <label className="label" htmlFor="when">{t.cart.requestedFor}</label>
-            <input id="when" className="input" type="datetime-local" dir="ltr" required value={requestedFor} onChange={(e) => setRequestedFor(e.target.value)} />
+            <label className="c-label" htmlFor="when">{t.cart.requestedFor}</label>
+            <input id="when" className="c-input" type="datetime-local" dir="ltr" required value={requestedFor} onChange={(e) => setRequestedFor(e.target.value)} />
           </div>
         )}
       </section>
 
-      <section className="card space-y-3">
-        <div className="space-y-2">
-          <label className="label" htmlFor="promo">{t.cart.promo}</label>
+      <section className="c-card flex flex-col gap-(--space-16) shadow-(--shadow-soft)">
+        <div className="flex flex-col gap-(--space-8)">
+          <label className="c-label" htmlFor="promo">{t.cart.promo}</label>
           {promo ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-green-50 p-3 text-green-800">
-              <p className="min-w-48 flex-1 font-semibold" role="status">
+            <div className="flex flex-wrap items-center gap-(--space-8) rounded-(--radius-control) bg-(--tint) p-(--space-12) text-(--brand)">
+              <p className="type-label min-w-48 flex-1" role="status">
                 {t.cart.promoApplied.replace('{code}', promo.code)}
                 {promo.kind === 'free_delivery' && ` · ${t.cart.promoFreeDelivery}`}
                 {discount === 0 && promo.minItemsTotal > 0 && (
                   <span className="block font-normal">{t.cart.promoMin.replace('{amount}', formatMillimes(promo.minItemsTotal))}</span>
                 )}
               </p>
-              <button type="button" onClick={() => setPromo(null)} className="btn-outline min-h-11 shrink-0 text-base">
+              <button type="button" onClick={() => setPromo(null)} className="c-btn-ghost focus-ring shrink-0">
                 {t.cart.promoRemove}
               </button>
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex gap-(--space-8)">
               <input
                 id="promo"
-                className="input uppercase"
+                className="c-input uppercase"
                 dir="ltr"
                 maxLength={20}
                 autoComplete="off"
@@ -199,22 +216,30 @@ export default function Cart() {
                 onChange={(e) => setPromoInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyPromo())}
               />
-              <button type="button" onClick={applyPromo} disabled={!promoInput.trim()} className="btn-outline shrink-0">
+              <button type="button" onClick={applyPromo} disabled={!promoInput.trim()} className="c-btn-ghost focus-ring shrink-0">
                 {t.cart.promoApply}
               </button>
             </div>
           )}
-          {promoError && <p className="font-semibold text-red-700">{promoError}</p>}
+          {promoError && <p className="type-label text-(--danger)">{promoError}</p>}
         </div>
         <Totals itemsTotal={itemsTotal} deliveryFee={deliveryFee} discount={discount} total={total} estimate={isRamadan || isErrand} errand={isErrand} />
-        {isRamadan && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{t.cart.estimateNote}</p>}
-        {cart.type === 'shop' && settings?.etaMinutes && <p className="text-slate-600">🛵 {t.cart.eta.replace('{m}', settings.etaMinutes)}</p>}
-        <p className="text-slate-600">💵 {t.cart.cash}</p>
+        {isRamadan && <p className="type-caption rounded-(--radius-control) bg-(--accent)/40 p-(--space-12)">{t.cart.estimateNote}</p>}
+        {cart.type === 'shop' && settings?.etaMinutes && (
+          <p className="type-label flex items-center gap-(--space-8) text-(--muted)">
+            <Bike size={18} strokeWidth={1.75} className="text-(--sky)" aria-hidden />
+            {t.cart.eta.replace('{m}', settings.etaMinutes)}
+          </p>
+        )}
+        <p className="type-label flex items-center gap-(--space-8) text-(--muted)">
+          <Banknote size={18} strokeWidth={1.75} className="text-(--sky)" aria-hidden />
+          {t.cart.cash}
+        </p>
       </section>
 
       {error && (
-        <div role="alert" className="rounded-2xl border-2 border-red-200 bg-red-50 p-4 text-red-800">
-          <p className="font-semibold">{errorText(error)}</p>
+        <div role="alert" className="rounded-(--radius-card) bg-(--danger-tint) p-(--space-16) text-(--danger)">
+          <p className="type-label">{errorText(error)}</p>
           {offline && settings?.whatsappNumber && (
             <a
               href={orderWhatsappUrl(settings.whatsappNumber, {
@@ -235,9 +260,13 @@ export default function Cart() {
         </div>
       )}
 
-      <div className="sticky bottom-0 bg-slate-50 py-3">
-        <button disabled={sending} className="btn-big">
-          {sending ? t.cart.sending : t.cart.confirm} · <Money value={total} />
+      <div className="sticky bottom-0 -mx-(--space-20) rounded-t-(--radius-sheet) bg-(--surface) px-(--space-20) pt-(--space-16) pb-[max(var(--space-16),env(safe-area-inset-bottom))] shadow-(--shadow-float)">
+        <div className="mb-(--space-12) flex items-center justify-between">
+          <span className="type-heading">{t.cart.total}</span>
+          <Money value={total} className="type-title text-(--brand)" />
+        </div>
+        <button disabled={sending} className="c-btn focus-ring w-full">
+          {sending ? t.cart.sending : t.cart.confirm}
         </button>
       </div>
     </form>

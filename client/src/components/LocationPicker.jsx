@@ -33,25 +33,25 @@ export default function LocationPicker({ value, onChange }) {
 
   if (value) {
     return (
-      <div role="status" className="space-y-1 rounded-xl border-2 border-green-300 bg-green-50 p-3 text-green-900">
+      <div role="status" className="flex flex-col gap-(--space-4) rounded-(--radius-control) bg-(--tint) p-(--space-12) text-(--brand)">
         <div className="flex items-center justify-between gap-3">
-          <p className="font-semibold">{t.cart.gpsSaved}</p>
-          <button type="button" onClick={() => onChange(null)} className="btn-outline min-h-10 shrink-0 px-3 text-base">
+          <p className="type-label">{t.cart.gpsSaved}</p>
+          <button type="button" onClick={() => onChange(null)} className="c-btn-ghost focus-ring shrink-0">
             {t.cart.gpsRemove}
           </button>
         </div>
-        {value.accuracy > 0 && <p className="text-sm">{t.cart.gpsAccuracy.replace('{m}', value.accuracy)}</p>}
-        <p className="text-sm">{t.cart.gpsHintAfter}</p>
+        {value.accuracy > 0 && <p className="type-caption">{t.cart.gpsAccuracy.replace('{m}', value.accuracy)}</p>}
+        <p className="type-caption">{t.cart.gpsHintAfter}</p>
       </div>
     );
   }
   return (
-    <div className="space-y-2">
-      <button type="button" onClick={locate} disabled={state === 'locating'} className="btn-outline w-full">
+    <div className="flex flex-col gap-(--space-8)">
+      <button type="button" onClick={locate} disabled={state === 'locating'} className="c-btn-ghost focus-ring w-full">
         📍 {state === 'locating' ? t.cart.gpsLocating : t.cart.gps}
       </button>
       {state === 'error' && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="type-caption text-(--danger)">
           {error}
         </p>
       )}

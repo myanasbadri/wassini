@@ -4,6 +4,23 @@ Source: Figma file `dFkfIk6uwYpKGtP1oalpFG`
 - Client / Home: node `2:188`. Screenshot: [design/home.png](design/home.png)
 - Client / Order tracking: node `2:350`. Screenshot: [design/track.png](design/track.png)
 
+> **Sky restyle (Dec 2026).** The client pages now use a sky-blue palette and photo cards, after reference screenshots of a food delivery app. The layout notes below (from Figma) still describe the tracking page. What changed:
+> - **Palette:** `--sky #0a8fcc` (buttons, cart button, selected category); `--brand #0a6c9e` (text, links, the tracking status card); `--accent #ffcf4a` (sun: cart badge, active order, notes); `--tint #e4f4fc` (round category icons, photo placeholders); `--ground #f4f8fa`; `--ink #102230`; `--muted #5a6b77`; `--line #dce7ed`; `--onbrand-muted #cfe6f3`; `--danger-tint #fdeae7`. The shadows `--shadow-float` and `--shadow-soft` are tinted blue.
+> - **Contrast:** the screenshots' lighter blue fails contrast under white text, so `--sky` is used only behind bold text of 18px or more; small text uses `--brand`.
+> - **Pages in ClientShell:** home, shop page, cart, my orders and tracking. The `client-shell` class re-colours the older shared components (ErrorBox, Totals) to sky.
+> - **Components** (`components/client/`):
+>   - `Photo` crops the image through Cloudinary, or shows a mist placeholder with an icon.
+>   - `OpenPill`.
+>   - `ProductSheet` is the bottom sheet: photo, price, − qty +, total, add / update / remove. It closes on Esc, its slide-up is off with reduced motion, and it is the only animation.
+>   - `MiniStepper` is for cart lines; below one step it shows a trash icon.
+>   - `useOpenErrand`.
+> - **Home:** white header with the logo, hero and a pill search box with a float shadow; 5 round category icons; the Ramadan card (deep blue) and errand card. Shop cards have a 16:9 cover photo with the white info panel overlapping its bottom edge; without a cover there is only the panel.
+> - **Shop cover:** `GET /api/shops` returns `coverUrl`, the photo of the shop's first available product (by name) that has one, or `''`.
+> - **Shop page:** a cover photo with a round back button, then an info panel overlapping it, then products in a 2-column grid (3 from 640px). Each product card is a square photo with a panel overlapping it, and a pill on the panel's top edge: «زيد», `×qty` when in the cart, or «ما ثماش». Tapping a card opens the sheet.
+> - **Bottom nav** (on home, my orders and the shop page): الرئيسية, كومونداتي, a raised round cart button with a sun count badge, توصيلة (starts an errand), حسابي.
+> - **Cart:** round back button, white cards (lines, your info, promo + totals), and a sticky white bottom bar with the total and «أكّد الطلب».
+> - Not copied from the screenshots: ratings (out of scope), favorites, product options, the location line.
+
 This file replaces further Figma calls. These values only apply to the restyled client pages: the home page (`/`) and the order tracking page (`/track/:token`). Driver, shop and admin screens keep their old look.
 
 ## Tokens (CSS variables in `client/src/index.css`, `:root`)

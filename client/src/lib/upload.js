@@ -2,11 +2,12 @@ import { api } from './api.js';
 
 const MAX_SIDE = 1600;
 
-/** Smaller, square, auto-format copy of a Cloudinary picture (other URLs are returned as they are). */
-export function thumbUrl(url, size) {
-  const px = Math.round(size * 2); // sharp on high-density phone screens
+/** Smaller, cropped (square by default), auto-format copy of a Cloudinary picture (other URLs are returned as they are). */
+export function thumbUrl(url, size, height = size) {
+  const w = Math.round(size * 2); // sharp on high-density phone screens
+  const h = Math.round(height * 2);
   return url?.includes('res.cloudinary.com/') && url.includes('/image/upload/')
-    ? url.replace('/image/upload/', `/image/upload/c_fill,w_${px},h_${px},q_auto,f_auto/`)
+    ? url.replace('/image/upload/', `/image/upload/c_fill,w_${w},h_${h},q_auto,f_auto/`)
     : url;
 }
 

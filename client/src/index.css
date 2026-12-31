@@ -20,28 +20,36 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 @utility label { @apply mb-1 block font-semibold; }
 @utility badge { @apply inline-block rounded-full px-3 py-0.5 text-sm font-bold; }
 
-/* Client design (Figma, see docs/design.md). Only the home and tracking pages use these. */
+/* Client design (see docs/design.md). Only the client pages (ClientShell) use these. */
 :root {
-  --ground: #f3f6ef;
+  /* Sky palette (client restyle, see docs/design.md). */
+  --ground: #f4f8fa;
   --surface: #ffffff;
-  --brand: #1f4d3a;
-  --accent: #e4f06a;
-  --ink: #17221c;
-  --muted: #55655b;
-  --line: #dce4d8;
-  --tint: #e3eddf;
+  --sky: #0a8fcc;
+  --brand: #0a6c9e;
+  --accent: #ffcf4a;
+  --ink: #102230;
+  --muted: #5a6b77;
+  --line: #dce7ed;
+  --tint: #e4f4fc;
   --onbrand: #ffffff;
-  --onbrand-muted: #c5d6cb;
+  --onbrand-muted: #cfe6f3;
   --danger: #b3321c;
+  --danger-tint: #fdeae7;
+  --shadow-float: 0 10px 28px rgb(10 108 158 / 0.14);
+  --shadow-soft: 0 2px 10px rgb(10 108 158 / 0.08);
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
   --space-20: 20px;
   --space-24: 24px;
+  --space-32: 32px;
   --radius-control: 14px;
   --radius-card: 20px;
   --radius-header: 28px;
+  --radius-sheet: 28px;
+  --radius-photo: 24px;
   --radius-pill: 999px;
   --font-heading: 'Alexandria', 'Noto Sans Arabic', Tahoma, sans-serif;
   --font-body: 'Readex Pro', 'Noto Sans Arabic', Tahoma, sans-serif;
@@ -54,3 +62,36 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 @utility type-label { font-family: var(--font-body); font-size: 14px; line-height: 22px; font-weight: 500; }
 @utility type-caption { font-family: var(--font-body); font-size: 13px; line-height: 20px; font-weight: 400; }
 @utility c-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-16); }
+
+/* Inside the client shell the older shared components (ErrorBox, LocationPicker, Totals…) take the sky colours. */
+@utility client-shell { --color-brand: #0a8fcc; --color-brand-dark: #0a6c9e; }
+@utility c-btn {
+  display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: var(--space-8);
+  border-radius: var(--radius-control); background: var(--sky); color: var(--onbrand); padding: 0 var(--space-20);
+  font-family: var(--font-heading); font-size: 18px; line-height: 26px; font-weight: 700;
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.5; }
+}
+@utility c-btn-ghost {
+  display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: var(--space-8);
+  border-radius: var(--radius-control); border: 1px solid var(--line); background: var(--surface); color: var(--brand); padding: 0 var(--space-16);
+  font-family: var(--font-body); font-size: 15px; line-height: 24px; font-weight: 500;
+  &:disabled { opacity: 0.5; }
+}
+@utility c-input {
+  min-height: 48px; width: 100%; border-radius: var(--radius-control); border: 1px solid var(--line); background: var(--surface);
+  padding: var(--space-12) var(--space-16); font-family: var(--font-body); font-size: 16px; line-height: 24px; color: var(--ink);
+  &::placeholder { color: var(--muted); }
+  &:focus { outline: 2px solid var(--sky); outline-offset: 1px; border-color: transparent; }
+}
+@utility c-label { display: block; margin-bottom: var(--space-4); font-family: var(--font-body); font-size: 14px; line-height: 22px; font-weight: 500; }
+@utility focus-ring { &:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; } }
+
+/* Product sheet: the one animated moment (it shows where the sheet came from). */
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet-panel { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet-backdrop { animation: sheet-fade 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel, .sheet-backdrop { animation: none; }
+}

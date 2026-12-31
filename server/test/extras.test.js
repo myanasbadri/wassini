@@ -238,3 +238,16 @@ describe('shops see hours; admin sets them', () => {
     expect(res.body.shop.hours).toEqual({ open: '07:00', close: '13:00' });
   });
 });
+
+describe('shop cover photo', () => {
+  it('is the photo of the first available product with a photo, or empty', async () => {
+    const { shop, p1, p2 } = await createShopWithProducts();
+    const empty = await Shop.create({ name: 'Empty', category: 'boucher', isOpen: true });
+    await Product.updateOne({ _id: p1._id }, { imageUrl: 'https://res.cloudinary.com/x/lait.jpg', isAvailable: false });
+    await Product.updateOne({ _id: p2._id }, { imageUrl: 'https://res.cloudinary.com/x/tomates.jpg' });
+
+    const { shops } = (await request(app).get('/api/shops')).body;
+    expect(shops.find((s) => s.id === String(shop._id)).coverUrl).toBe('https://res.cloudinary.com/x/tomates.jpg');
+    expect(shops.find((s) => s.id === String(empty._id)).coverUrl).toBe('');
+  });
+});

@@ -19,13 +19,13 @@ export default function App() {
     <Routes>
       <Route element={<ClientShell />}>
         <Route path="/" element={<Home />} />
+        <Route path="/shops/:id" element={<ShopPage />} />
+        <Route path="/cart" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/track/:token" element={<Track />} />
       </Route>
       <Route element={<Layout />}>
-        <Route path="/shops/:id" element={<ShopPage />} />
         <Route path="/ramadan" element={<Ramadan />} />
-        <Route path="/cart" element={<Cart />} />
         <Route path="/login" element={<Login />} />
         <Route path="/livreur" element={<RequireRole roles={['livreur']}><Livreur /></RequireRole>} />
         <Route path="/shop" element={<RequireRole roles={['shop']}><ShopDashboard /></RequireRole>} />

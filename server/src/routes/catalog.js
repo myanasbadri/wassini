@@ -31,7 +31,14 @@ export function catalogRouter() {
 
   router.get('/shops', async (_req, res) => {
     const shops = await Shop.find({ isActive: true, category: { $ne: RAMADAN_CATEGORY } }).sort({ isOpen: -1, name: 1 });
-    res.json({ shops: shops.map(publicShop) });
+    // Cover photo of each shop card: the photo of its first available product (by name), if any.
+    const covers = await Product.aggregate([
+      { $match: { shopId: { $in: shops.map((s) => s._id) }, isAvailable: true, imageUrl: { $gt: '' } } },
+      { $sort: { name: 1 } },
+      { $group: { _id: '$shopId', coverUrl: { $first: '$imageUrl' } } },
+    ]);
+    const coverOf = new Map(covers.map((c) => [String(c._id), c.coverUrl]));
+    res.json({ shops: shops.map((s) => ({ ...publicShop(s), coverUrl: coverOf.get(String(s._id)) ?? '' })) });
   });
 
   router.get('/shops/:id', validate(idParams, 'params'), async (req, res) => {
